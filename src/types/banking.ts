@@ -1,0 +1,158 @@
+export type NavSection =
+  | 'dashboard'
+  | 'transfer'
+  | 'bills'
+  | 'products'
+  | 'history'
+  | 'play'
+  | 'settings';
+
+export type CardTheme = 'emerald' | 'gold' | 'ivory';
+
+export interface CustomerProfile {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  nik: string;
+  occupation: string;
+  city: string;
+  accountNumber: string;
+  balance: number;
+  points: number;
+  cardNumber: string;
+  cardExpiry: string;
+  cardCvv: string;
+  cardTheme: CardTheme;
+  cardFrozen: boolean;
+  dailyLimit: number;
+  pin: string;
+  kycStatus: 'Terverifikasi' | 'Menunggu';
+  joinedAt: string;
+  lastSpinDate: string | null;
+  biometricEnabled: boolean;
+}
+
+export interface SavingsPocket {
+  id: string;
+  name: string;
+  category: string;
+  targetAmount: number;
+  currentAmount: number;
+  interestRate: number;
+  dueDate: string;
+}
+
+export interface GiroAccount {
+  id: string;
+  businessName: string;
+  accountNumber: string;
+  balance: number;
+  interestRate: number;
+  chequeAvailable: number;
+  status: 'Aktif' | 'Dalam Review';
+  monthlyTurnover: number;
+}
+
+export interface LoanAccount {
+  id: string;
+  productName: string;
+  principal: number;
+  remainingPrincipal: number;
+  interestRateAnnual: number;
+  tenorMonths: number;
+  paidMonths: number;
+  monthlyInstallment: number;
+  nextDueDate: string;
+  status: 'Aktif' | 'Lunas';
+}
+
+export type TransactionCategory =
+  | 'transfer'
+  | 'pulsa'
+  | 'pln'
+  | 'qris'
+  | 'tabungan'
+  | 'pinjaman'
+  | 'giro'
+  | 'reward'
+  | 'topup';
+
+export interface TransactionMetadata {
+  recipientAccount?: string;
+  recipientBank?: string;
+  phoneNumber?: string;
+  provider?: string;
+  meterId?: string;
+  plnToken?: string;
+  kwhAmount?: string;
+  merchantName?: string;
+  pointsEarned?: number;
+  note?: string;
+}
+
+export interface BankTransaction {
+  id: string;
+  referenceNo: string;
+  title: string;
+  subtitle: string;
+  category: TransactionCategory;
+  direction: 'in' | 'out';
+  amount: number;
+  adminFee: number;
+  timestamp: string;
+  status: 'Berhasil' | 'Diproses';
+  metadata?: TransactionMetadata;
+}
+
+export interface SavedRecipient {
+  id: string;
+  name: string;
+  bankName: string;
+  accountNumber: string;
+  initials: string;
+}
+
+export type PartnerBrand =
+  | 'Shopee'
+  | 'ShopeeFood'
+  | 'Gojek'
+  | 'GoFood'
+  | 'Tokopedia'
+  | 'Grab';
+
+export interface VoucherCatalogItem {
+  id: string;
+  brand: PartnerBrand;
+  title: string;
+  description: string;
+  discountBadge: string;
+  pointsCost: number;
+  minSpend: number;
+  validDays: number;
+  accentHex: string;
+  category: 'Belanja' | 'Kuliner' | 'Transportasi';
+}
+
+export interface RedeemedVoucher {
+  id: string;
+  catalogId: string;
+  brand: PartnerBrand;
+  title: string;
+  discountBadge: string;
+  promoCode: string;
+  redeemedAt: string;
+  expiresAt: string;
+  used: boolean;
+}
+
+export interface SolviaAppState {
+  isAuthenticated: boolean;
+  customer: CustomerProfile;
+  savingsPockets: SavingsPocket[];
+  giroAccounts: GiroAccount[];
+  loans: LoanAccount[];
+  transactions: BankTransaction[];
+  recipients: SavedRecipient[];
+  redeemedVouchers: RedeemedVoucher[];
+}

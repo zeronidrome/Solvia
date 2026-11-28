@@ -1,0 +1,16 @@
+{
+  "name": "Solvia Digital Banking",
+  "short_name": "Solvia",
+  "description": "Green like a gold — Bank Digital & Gaya Hidup Indonesia",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#064E3B",
+  "icons": [
+    {
+      "src": "/images/solvia-mark.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

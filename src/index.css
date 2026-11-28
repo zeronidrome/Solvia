@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --solvia-emerald: #064E3B;
+    --solvia-emerald-deep: #043629;
+    --solvia-emerald-mid: #0D6B51;
+    --solvia-emerald-soft: #ECF5F1;
+    --solvia-gold: #C29644;
+    --solvia-gold-light: #E8D5A9;
+    --solvia-ivory: #FFFFFF;
+    --solvia-canvas: #F6F9F7;
+    --solvia-ink: #0E2019;
+    --solvia-muted: #52685F;
+    --solvia-border: #E1EAE5;
+  }
+
+  html {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  .font-serif-brand {
+    font-family: 'Playfair Display', Georgia, serif;
+  }
+
+  .font-mono-num {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Safe area padding for iOS notch and Android gesture bars */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0px, env(safe-area-inset-top));
+}
+
+/* Subtle luxury card sheen without neon or AI gradients */
+.solvia-emerald-card {
+  background: linear-gradient(135deg, #064E3B 0%, #095C46 52%, #033326 100%);
+}
+
+.solvia-gold-card {
+  background: linear-gradient(135deg, #272219 0%, #3E3320 48%, #1B1710 100%);
+}
+
+.solvia-ivory-card {
+  background: linear-gradient(135deg, #FFFFFF 0%, #F2F7F4 100%);
+}
+
+/* Hide scrollbar on horizontal mobile quick-pill bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
