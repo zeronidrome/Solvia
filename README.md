@@ -1,10 +1,6 @@
 <h2 data-importer="text" align="left">Welcome to Solvia.</h2>
 
-## Giro and Deposito Google Forms
 
-
-
-###
 
 <img data-importer="image" align="right" height="150" src="https://i.imgflip.com/65efzo.gif"  />
 
