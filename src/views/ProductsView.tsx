@@ -8,9 +8,12 @@ import {
   FileCheck2,
   Landmark,
   Plus,
+  Timer,
 } from 'lucide-react';
 import { useSolvia } from '../context/SolviaContext';
+import { DEPOSIT_TERMS, type DepositTermMonths } from '../data/products';
 import { formatIDR } from '../utils/format';
+import { openGoogleRegistrationForm } from '../utils/googleForms';
 
 export const ProductsView: React.FC = () => {
   const {
@@ -18,13 +21,14 @@ export const ProductsView: React.FC = () => {
     createSavingsPocket,
     topUpSavingsPocket,
     openGiroAccount,
+    openDepositAccount,
     transferGiro,
     applyLoan,
     payLoanInstallment,
     notify,
   } = useSolvia();
 
-  const [tab, setTab] = useState<'tabungan' | 'giro' | 'pinjaman'>('tabungan');
+  const [tab, setTab] = useState<'tabungan' | 'giro' | 'deposito' | 'pinjaman'>('tabungan');
 
   // Savings state
   const [pocketName, setPocketName] = useState('');
@@ -38,6 +42,10 @@ export const ProductsView: React.FC = () => {
   const [businessName, setBusinessName] = useState('');
   const [giroInitial, setGiroInitial] = useState('10000000');
   const [giroMoveAmount, setGiroMoveAmount] = useState('2500000');
+
+  // Deposito state
+  const [depositAmount, setDepositAmount] = useState('10000000');
+  const [depositTerm, setDepositTerm] = useState<DepositTermMonths>(3);
 
   // Loan calculator state
   const [loanPrincipal, setLoanPrincipal] = useState(25000000);
@@ -68,9 +76,49 @@ export const ProductsView: React.FC = () => {
       notify('error', 'Pembukaan Giro', 'Masukkan nama badan usaha & setoran minimal Rp 5.000.000.');
       return;
     }
+    if (init > state.customer.balance) {
+      notify('error', 'Saldo Tidak Mencukupi', 'Saldo rekening utama tidak cukup untuk setoran giro.');
+      return;
+    }
+    const formResult = openGoogleRegistrationForm({
+      product: 'Giro',
+      applicantName: state.customer.fullName,
+      applicantEmail: state.customer.email,
+      businessName: businessName.trim(),
+      amount: init,
+    });
+    if (!formResult.ok) {
+      notify('error', 'Google Form Belum Dibuka', formResult.message);
+      return;
+    }
     if (openGiroAccount(businessName.trim(), init)) {
       setBusinessName('');
     }
+  };
+
+  const handleOpenDeposit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const amount = Number(depositAmount.replace(/\D/g, '')) || 0;
+    if (amount < 1000000) {
+      notify('error', 'Pembukaan Deposito', 'Masukkan setoran minimal Rp 1.000.000.');
+      return;
+    }
+    if (amount > state.customer.balance) {
+      notify('error', 'Saldo Tidak Mencukupi', 'Setoran awal melebihi saldo rekening utama.');
+      return;
+    }
+    const formResult = openGoogleRegistrationForm({
+      product: 'Deposito',
+      applicantName: state.customer.fullName,
+      applicantEmail: state.customer.email,
+      amount,
+      tenorMonths: depositTerm,
+    });
+    if (!formResult.ok) {
+      notify('error', 'Google Form Belum Dibuka', formResult.message);
+      return;
+    }
+    openDepositAccount(amount, depositTerm);
   };
 
   return (
@@ -81,7 +129,7 @@ export const ProductsView: React.FC = () => {
             Produk Perbankan Solvia
           </h2>
           <p className="text-xs text-[#52685F] mt-0.5">
-            Kelola Tabungan Target, Rekening Giro Bisnis, hingga Simulasi & Pengajuan Pinjaman.
+            Kelola Tabungan Target, Giro Bisnis, Deposito, hingga Pengajuan Pinjaman.
           </p>
         </div>
 
@@ -89,6 +137,7 @@ export const ProductsView: React.FC = () => {
           {[
             { id: 'tabungan' as const, label: 'Tabungan', icon: Coins },
             { id: 'giro' as const, label: 'Giro Bisnis', icon: Building2 },
+            { id: 'deposito' as const, label: 'Deposito', icon: Timer },
             { id: 'pinjaman' as const, label: 'Pinjaman', icon: Landmark },
           ].map((item) => (
             <button
@@ -362,11 +411,117 @@ export const ProductsView: React.FC = () => {
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#D4E2DA] text-sm font-semibold tabular-nums"
               />
             </div>
+            <p className="text-[11px] text-[#52685F]">
+              Nama, email, nama usaha, dan setoran dikirim ke Google Apps Script untuk membuat Google Form.
+            </p>
             <button
               type="submit"
               className="w-full py-3 rounded-xl bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#043629]"
             >
-              Aktifkan Rekening Giro
+              Aktifkan & Buat Google Form
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* DEPOSITO */}
+      {tab === 'deposito' && (
+        <div className="grid lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 space-y-4">
+            {state.deposits.length === 0 ? (
+              <div className="p-8 rounded-3xl bg-white border border-[#DCE8E1] text-center text-sm text-[#52685F]">
+                Belum ada deposito. Daftarkan deposito pertama Anda di panel sebelah.
+              </div>
+            ) : (
+              state.deposits.map((deposit) => {
+                const estimatedInterest =
+                  deposit.principal * (deposit.interestRateAnnual / 100) * (deposit.tenorMonths / 12);
+                return (
+                  <div
+                    key={deposit.id}
+                    className="p-6 rounded-3xl bg-white border border-[#DCE8E1] space-y-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECF5F1] text-[#064E3B] text-[10px] font-bold">
+                          <Timer className="w-3 h-3" /> Aktif • {deposit.interestRateAnnual}% p.a.
+                        </span>
+                        <h3 className="text-lg font-bold text-[#0E2019] mt-1.5">
+                          Deposito {deposit.tenorMonths} Bulan
+                        </h3>
+                        <p className="text-xs text-[#52685F]">
+                          Jatuh tempo {new Date(`${deposit.maturityDate}T00:00:00`).toLocaleDateString('id-ID')}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[11px] text-[#52685F]">Pokok Deposito</p>
+                        <p className="text-xl font-bold text-[#064E3B] tabular-nums">
+                          {formatIDR(deposit.principal)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex justify-between border-t border-[#EEF4F0] pt-3 text-xs">
+                      <span className="text-[#52685F]">Estimasi bunga saat jatuh tempo</span>
+                      <span className="font-bold text-[#064E3B] tabular-nums">
+                        {formatIDR(estimatedInterest)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <form
+            onSubmit={handleOpenDeposit}
+            className="lg:col-span-5 bg-white rounded-3xl border border-[#DCE8E1] p-6 h-fit space-y-4"
+          >
+            <h3 className="text-sm font-bold text-[#064E3B]">Daftarkan Deposito Solvia</h3>
+            <p className="text-xs text-[#52685F]">
+              Pilih nominal dan tenor deposito. Google Form baru akan dibuat untuk setiap pendaftaran.
+            </p>
+            <div>
+              <label className="block text-xs font-semibold text-[#3C5249] mb-1">
+                Setoran Deposito (Min. Rp 1.000.000)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={depositAmount}
+                onChange={(e) => setDepositAmount(e.target.value.replace(/\D/g, ''))}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D4E2DA] text-sm font-semibold tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#3C5249] mb-1">Tenor</label>
+              <select
+                value={depositTerm}
+                onChange={(e) => {
+                  const selectedTerm = DEPOSIT_TERMS.find(
+                    (term) => term.months === Number(e.target.value)
+                  );
+                  if (selectedTerm) setDepositTerm(selectedTerm.months);
+                }}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D4E2DA] text-sm bg-white"
+              >
+                {DEPOSIT_TERMS.map((term) => (
+                  <option key={term.months} value={term.months}>
+                    {term.months} bulan • {term.interestRateAnnual}% p.a.
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="text-[11px] text-[#52685F]">
+              Nama, email, dan detail pengajuan dikirim ke Google Apps Script untuk membuat Google Form.
+            </p>
+            <p className="text-[11px] text-[#7B5B20]">
+              Tenor dan bunga yang ditampilkan masih berupa simulasi.
+            </p>
+            <button
+              type="submit"
+              className="w-full py-3 rounded-xl bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#043629]"
+            >
+              Daftarkan & Buat Google Form
             </button>
           </form>
         </div>

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import type {
   BankTransaction,
   CardTheme,
+  DepositAccount,
   GiroAccount,
   LoanAccount,
   RedeemedVoucher,
@@ -10,6 +11,7 @@ import type {
   VoucherCatalogItem,
 } from '../types/banking';
 import { createInitialDemoState } from '../data/seedData';
+import { DEPOSIT_TERMS, type DepositTermMonths } from '../data/products';
 import {
   generateAccountNumber,
   generateCardNumber,
@@ -67,6 +69,7 @@ interface SolviaContextValue {
   createSavingsPocket: (name: string, category: string, targetAmount: number, initialDeposit: number, dueDate: string) => boolean;
   topUpSavingsPocket: (pocketId: string, amount: number) => boolean;
   openGiroAccount: (businessName: string, initialDeposit: number) => boolean;
+  openDepositAccount: (principal: number, tenorMonths: DepositTermMonths) => boolean;
   transferGiro: (giroId: string, amount: number, direction: 'toMain' | 'fromMain') => boolean;
   applyLoan: (productName: string, principal: number, tenorMonths: number, annualRate: number) => boolean;
   payLoanInstallment: (loanId: string) => boolean;
@@ -89,7 +92,8 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        return JSON.parse(raw) as SolviaAppState;
+        const storedState = JSON.parse(raw) as SolviaAppState;
+        return { ...storedState, deposits: storedState.deposits ?? [] };
       }
     } catch {
       // Fallback to demo state
@@ -191,6 +195,7 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       },
       savingsPockets: [],
       giroAccounts: [],
+      deposits: [],
       loans: [],
       transactions: [welcomeTx],
       redeemedVouchers: [],
@@ -575,6 +580,63 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return true;
   };
 
+  const openDepositAccount = (principal: number, tenorMonths: DepositTermMonths): boolean => {
+    const term = DEPOSIT_TERMS.find((item) => item.months === tenorMonths);
+    if (principal < 1000000 || !term) {
+      notify('error', 'Pembukaan Deposito', 'Setoran minimal Rp 1.000.000 dan pilih tenor yang tersedia.');
+      return false;
+    }
+    if (principal > state.customer.balance) {
+      notify('error', 'Saldo Tidak Mencukupi', 'Setoran awal melebihi saldo rekening utama.');
+      return false;
+    }
+
+    const openedAt = new Date();
+    const maturity = new Date(openedAt);
+    const openingDay = openedAt.getDate();
+    maturity.setDate(1);
+    maturity.setMonth(maturity.getMonth() + tenorMonths);
+    const lastDayOfMaturityMonth = new Date(
+      maturity.getFullYear(),
+      maturity.getMonth() + 1,
+      0
+    ).getDate();
+    maturity.setDate(Math.min(openingDay, lastDayOfMaturityMonth));
+
+    const deposit: DepositAccount = {
+      id: `dep-${Date.now()}`,
+      principal,
+      interestRateAnnual: term.interestRateAnnual,
+      tenorMonths,
+      openedAt: openedAt.toISOString(),
+      maturityDate: maturity.toISOString().split('T')[0],
+    };
+    const tx: BankTransaction = {
+      id: `tx-${Date.now()}`,
+      referenceNo: generateReferenceNo(),
+      title: 'Pembukaan Deposito Solvia',
+      subtitle: `Deposito ${tenorMonths} bulan • ${term.interestRateAnnual}% p.a.`,
+      category: 'deposito',
+      direction: 'out',
+      amount: principal,
+      adminFee: 0,
+      timestamp: openedAt.toISOString(),
+      status: 'Berhasil',
+    };
+
+    setState((prev) => ({
+      ...prev,
+      customer: {
+        ...prev.customer,
+        balance: prev.customer.balance - principal,
+      },
+      deposits: [deposit, ...prev.deposits],
+      transactions: [tx, ...prev.transactions],
+    }));
+    notify('success', 'Deposito Dibuka', `Deposito ${tenorMonths} bulan berhasil didaftarkan.`);
+    return true;
+  };
+
   const transferGiro = (giroId: string, amount: number, direction: 'toMain' | 'fromMain'): boolean => {
     const giro = state.giroAccounts.find((g) => g.id === giroId);
     if (!giro || amount <= 0) return false;
@@ -892,6 +954,7 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         createSavingsPocket,
         topUpSavingsPocket,
         openGiroAccount,
+        openDepositAccount,
         transferGiro,
         applyLoan,
         payLoanInstallment,

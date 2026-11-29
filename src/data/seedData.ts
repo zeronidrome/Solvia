@@ -177,6 +177,7 @@ export function createInitialDemoState(): SolviaAppState {
         monthlyTurnover: 385000000,
       },
     ],
+    deposits: [],
     loans: [
       {
         id: 'loan-1',

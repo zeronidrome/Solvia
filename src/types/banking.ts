@@ -54,6 +54,15 @@ export interface GiroAccount {
   monthlyTurnover: number;
 }
 
+export interface DepositAccount {
+  id: string;
+  principal: number;
+  interestRateAnnual: number;
+  tenorMonths: number;
+  openedAt: string;
+  maturityDate: string;
+}
+
 export interface LoanAccount {
   id: string;
   productName: string;
@@ -75,6 +84,7 @@ export type TransactionCategory =
   | 'tabungan'
   | 'pinjaman'
   | 'giro'
+  | 'deposito'
   | 'reward'
   | 'topup';
 
@@ -151,6 +161,7 @@ export interface SolviaAppState {
   customer: CustomerProfile;
   savingsPockets: SavingsPocket[];
   giroAccounts: GiroAccount[];
+  deposits: DepositAccount[];
   loans: LoanAccount[];
   transactions: BankTransaction[];
   recipients: SavedRecipient[];

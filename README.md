@@ -1,5 +1,9 @@
 # React + TypeScript + Vite
 
+## Giro and Deposito Google Forms
+
+Each Giro or Deposito registration can create a separate prefilled Google Form through Google Apps Script. See [`apps-script/README.md`](./apps-script/README.md) for deployment and configuration steps. Without a configured Apps Script URL, these registrations remain disabled.
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:

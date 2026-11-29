@@ -16,6 +16,7 @@ const CATEGORIES: { id: 'all' | TransactionCategory; label: string }[] = [
   { id: 'qris', label: 'QRIS' },
   { id: 'tabungan', label: 'Tabungan' },
   { id: 'giro', label: 'Giro' },
+  { id: 'deposito', label: 'Deposito' },
   { id: 'pinjaman', label: 'Pinjaman' },
   { id: 'reward', label: 'Reward' },
 ];
