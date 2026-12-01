@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="360" viewBox="0 0 560 360" fill="none">
+  <g stroke="#B08434" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-70 54C18 8 69 102 157 56s139 48 227 2 139 48 227 2" stroke-opacity=".46" stroke-width="1.4"/>
+    <path d="M-70 68C18 22 69 116 157 70s139 48 227 2 139 48 227 2" stroke-opacity=".28" stroke-width="1"/>
+    <path d="M-70 222c88-46 139 48 227 2s139 48 227 2 139 48 227 2" stroke-opacity=".38" stroke-width="1.2"/>
+    <path d="M-70 236c88-46 139 48 227 2s139 48 227 2 139 48 227 2" stroke-opacity=".24" stroke-width="1"/>
+    <path d="M86 132c18-21 41-21 59 0-18 21-41 21-59 0Zm10 0c12-12 27-12 39 0-12 12-27 12-39 0Z" stroke-opacity=".5" stroke-width="1.2"/>
+    <path d="M402 292c18-21 41-21 59 0-18 21-41 21-59 0Zm10 0c12-12 27-12 39 0-12 12-27 12-39 0Z" stroke-opacity=".44" stroke-width="1.2"/>
+    <path d="M342 116c13-14 29-14 42 0-13 14-29 14-42 0Zm8 0c8-8 18-8 26 0-8 8-18 8-26 0Z" stroke-opacity=".32" stroke-width="1"/>
+  </g>
+  <g fill="#A87928" font-family="Georgia,serif" font-size="17" font-style="italic" letter-spacing="2">
+    <text x="204" y="146" fill-opacity=".72">Solvia</text>
+    <text x="42" y="306" fill-opacity=".58">Solvia</text>
+    <text x="424" y="184" fill-opacity=".62">Solvia</text>
+  </g>
+</svg>

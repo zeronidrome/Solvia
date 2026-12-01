@@ -3,6 +3,7 @@ import { ArrowDownLeft, ArrowUpRight, FileText, Search } from 'lucide-react';
 import type { BankTransaction, TransactionCategory } from '../types/banking';
 import { useSolvia } from '../context/SolviaContext';
 import { formatDateTime, formatIDR } from '../utils/format';
+import { ScrollReveal } from '../components/ScrollReveal';
 
 interface HistoryViewProps {
   onSelectTransaction: (tx: BankTransaction) => void;
@@ -50,7 +51,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onSelectTransaction })
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <ScrollReveal>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="font-serif-brand text-2xl font-semibold text-[#08291E]">
             Riwayat Transaksi & Mutasi
@@ -76,10 +78,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onSelectTransaction })
             </button>
           ))}
         </div>
-      </div>
+        </div>
+      </ScrollReveal>
 
       {/* Totals */}
-      <div className="grid sm:grid-cols-2 gap-4">
+      <ScrollReveal>
+        <div className="grid sm:grid-cols-2 gap-4">
         <div className="p-5 rounded-3xl bg-white border border-[#DCE8E1] flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-[#52685F]">Total Dana Masuk (Terfilter)</p>
@@ -98,10 +102,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onSelectTransaction })
             <ArrowUpRight className="w-5 h-5" />
           </div>
         </div>
-      </div>
+        </div>
+      </ScrollReveal>
 
       {/* Filters */}
-      <div className="bg-white rounded-3xl border border-[#DCE8E1] p-5 space-y-4">
+      <ScrollReveal>
+        <div className="bg-white rounded-3xl border border-[#DCE8E1] p-5 space-y-4">
         <div className="relative">
           <Search className="w-4 h-4 text-[#52685F] absolute left-4 top-1/2 -translate-y-1/2" />
           <input
@@ -187,6 +193,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onSelectTransaction })
           )}
         </div>
       </div>
+      </ScrollReveal>
     </div>
   );
 };

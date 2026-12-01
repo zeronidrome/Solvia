@@ -5,6 +5,7 @@ import type { BankTransaction } from '../types/banking';
 import { useSolvia } from '../context/SolviaContext';
 import { detectOperator, formatIDR } from '../utils/format';
 import { PinModal } from '../components/PinModal';
+import { ScrollReveal } from '../components/ScrollReveal';
 
 interface BillsViewProps {
   onReceipt: (tx: BankTransaction) => void;
@@ -118,7 +119,8 @@ export const BillsView: React.FC<BillsViewProps> = ({ onReceipt }) => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <ScrollReveal>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="font-serif-brand text-2xl font-semibold text-[#08291E]">
             Isi Pulsa & Listrik Rumah PLN
@@ -148,9 +150,11 @@ export const BillsView: React.FC<BillsViewProps> = ({ onReceipt }) => {
             <Zap className="w-3.5 h-3.5" /> Listrik PLN
           </button>
         </div>
-      </div>
+        </div>
+      </ScrollReveal>
 
-      <form onSubmit={handleOpenPin} className="grid lg:grid-cols-12 gap-6">
+      <ScrollReveal>
+        <form onSubmit={handleOpenPin} className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 bg-white rounded-3xl border border-[#DCE8E1] p-6 space-y-5">
           {tab === 'pulsa' ? (
             <>
@@ -382,7 +386,8 @@ export const BillsView: React.FC<BillsViewProps> = ({ onReceipt }) => {
             Bayar Sekarang
           </button>
         </div>
-      </form>
+        </form>
+      </ScrollReveal>
 
       <PinModal
         open={pinOpen}

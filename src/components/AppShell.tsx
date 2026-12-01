@@ -42,9 +42,11 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
     .toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[#F6F9F7] text-[#0E2019] flex">
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-68 lg:fixed lg:inset-y-0 bg-white border-r border-[#E2ECE6] z-30">
+    <div className="solvia-page-enter solvia-batik-canvas relative isolate min-h-screen bg-[#F6F9F7] text-[#0E2019]">
+      <div className="solvia-batik-overlay" aria-hidden="true" />
+      <div className="relative z-10 flex min-h-screen">
+        {/* Desktop Left Sidebar */}
+        <aside className="hidden lg:flex lg:flex-col lg:w-68 lg:fixed lg:inset-y-0 bg-white border-r border-[#E2ECE6] z-30">
         <div className="px-6 py-5 border-b border-[#EEF4F0]">
           <SolviaLogo variant="horizontal" size="md" />
         </div>
@@ -87,8 +89,8 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <div className="flex-1 lg:pl-68 flex flex-col min-w-0">
+        {/* Main Content Area */}
+        <div className="flex-1 lg:pl-68 flex flex-col min-w-0">
         {/* Top Header Bar (Desktop + Mobile iOS/Android safe area) */}
         <header className="sticky top-0 z-20 bg-white/92 backdrop-blur-md border-b border-[#E2ECE6] pt-safe">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
@@ -134,12 +136,14 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
 
         {/* Page Container */}
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-10">
-          {children}
+          <div key={activeTab} className="solvia-tab-enter">
+            {children}
+          </div>
         </main>
-      </div>
+        </div>
 
-      {/* Mobile Bottom Navigation Bar (Android & iOS) */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#DCE8E1] pb-safe">
+        {/* Mobile Bottom Navigation Bar (Android & iOS) */}
+        <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#DCE8E1] pb-safe">
         <div className="grid grid-cols-5 h-16 px-1">
           {[NAV_ITEMS[0], NAV_ITEMS[1], NAV_ITEMS[2], NAV_ITEMS[3], NAV_ITEMS[4]].map((item) => {
             const active = activeTab === item.id;
@@ -164,7 +168,8 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
             );
           })}
         </div>
-      </nav>
+        </nav>
+      </div>
     </div>
   );
 };

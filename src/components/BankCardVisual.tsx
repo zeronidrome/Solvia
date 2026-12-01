@@ -34,7 +34,7 @@ export const BankCardVisual: React.FC<BankCardVisualProps> = ({
 
   return (
     <div
-      className={`relative rounded-3xl border shadow-lg overflow-hidden select-none transition-all ${bgClass} ${
+      className={`relative isolate rounded-3xl border shadow-lg overflow-hidden select-none transition-all ${bgClass} ${
         compact ? 'p-5' : 'p-6'
       }`}
     >
@@ -51,6 +51,8 @@ export const BankCardVisual: React.FC<BankCardVisualProps> = ({
         <circle cx="340" cy="40" r="150" stroke="currentColor" strokeWidth="0.75" />
         <path d="M-20 200 C 120 140, 240 240, 420 120" stroke="currentColor" strokeWidth="1" />
       </svg>
+
+      {!frozen && <div className="solvia-card-shimmer" aria-hidden="true" />}
 
       {frozen && (
         <div className="absolute inset-0 z-20 bg-[#041E17]/75 backdrop-blur-[2px] flex flex-col items-center justify-center text-white p-4 text-center">

@@ -12,6 +12,7 @@ import {
 import { useSolvia } from '../context/SolviaContext';
 import { formatIDR } from '../utils/format';
 import { BankCardVisual } from '../components/BankCardVisual';
+import { ScrollReveal } from '../components/ScrollReveal';
 
 export const SettingsView: React.FC = () => {
   const {
@@ -40,16 +41,19 @@ export const SettingsView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div>
+      <ScrollReveal>
+        <div>
         <h2 className="font-serif-brand text-2xl font-semibold text-[#08291E]">
           Profil, Kartu & Keamanan
         </h2>
         <p className="text-xs text-[#52685F] mt-0.5">
           Kelola data nasabah terverifikasi, personalisasi kartu debit, dan keamanan akun.
         </p>
-      </div>
+        </div>
+      </ScrollReveal>
 
-      <div className="grid lg:grid-cols-12 gap-6">
+      <ScrollReveal>
+        <div className="grid lg:grid-cols-12 gap-6">
         {/* Profile Info */}
         <div className="lg:col-span-6 bg-white rounded-3xl border border-[#DCE8E1] p-6 space-y-5">
           <div className="flex items-center justify-between">
@@ -237,6 +241,7 @@ export const SettingsView: React.FC = () => {
           </div>
         </div>
       </div>
+      </ScrollReveal>
     </div>
   );
 };

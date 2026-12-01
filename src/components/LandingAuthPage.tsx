@@ -19,6 +19,7 @@ import {
 import { useSolvia } from '../context/SolviaContext';
 import { formatIDR } from '../utils/format';
 import { SolviaLogo } from './SolviaLogo';
+import { ScrollReveal } from './ScrollReveal';
 
 type AuthTab = 'login' | 'register';
 
@@ -102,9 +103,11 @@ export const LandingAuthPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#0E2019] flex flex-col">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E5EEE9] pt-safe">
+    <div className="solvia-page-enter solvia-batik-canvas relative isolate min-h-screen bg-white text-[#0E2019]">
+      <div className="solvia-batik-overlay" aria-hidden="true" />
+      <div className="relative z-10 flex min-h-screen flex-col">
+        {/* Top Navbar */}
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E5EEE9] pt-safe">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <a href="#top" className="flex items-center gap-3">
             <SolviaLogo variant="horizontal" size="md" />
@@ -251,7 +254,7 @@ export const LandingAuthPage: React.FC = () => {
                 <SolviaLogo variant="light" size="md" />
                 <span className="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full bg-white/10 text-[#E8D5A9] text-xs font-medium">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  Terdaftar & Diawasi OJK / LPS
+                  Pratinjau Demo • Data Simulasi
                 </span>
               </div>
 
@@ -322,7 +325,7 @@ export const LandingAuthPage: React.FC = () => {
       </section>
 
       {/* Banking Products Section */}
-      <section id="produk" className="py-16 bg-[#F7FAF8] border-b border-[#E5EEE9]">
+      <section id="produk" className="py-16 bg-[#F7FAF8]/65 border-b border-[#E5EEE9]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-10">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B08434]">
@@ -362,117 +365,126 @@ export const LandingAuthPage: React.FC = () => {
                 badge: 'Bebas Atur Limit',
                 desc: 'Kontrol penuh atas kartu fisik & virtual, fitur beku instan, serta pembayaran QRIS di jutaan merchant.',
               },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className="p-6 rounded-3xl bg-white border border-[#DCE8E1] hover:border-[#064E3B]/40 transition-all flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-5">
-                    <div className="w-11 h-11 rounded-2xl bg-[#ECF5F1] text-[#064E3B] flex items-center justify-center">
-                      <item.icon className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#F4F8F6] text-[#064E3B]">
-                      {item.badge}
-                    </span>
-                  </div>
-                  <h3 className="text-base font-bold text-[#0E2019]">{item.title}</h3>
-                  <p className="text-xs text-[#52685F] leading-relaxed mt-2">{item.desc}</p>
-                </div>
-                <button
-                  onClick={loginDemo}
-                  className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#064E3B] hover:underline"
+            ].map((item, index) => (
+              <ScrollReveal key={item.title} delay={index * 80} className="h-full">
+                <div
+                  className="solvia-hover-card h-full p-6 rounded-3xl bg-white border border-[#DCE8E1] hover:border-[#064E3B]/40 transition-all flex flex-col justify-between"
                 >
-                  Jelajahi Produk <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-5">
+                      <div className="w-11 h-11 rounded-2xl bg-[#ECF5F1] text-[#064E3B] flex items-center justify-center">
+                        <item.icon className="w-5 h-5" />
+                      </div>
+                      <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#F4F8F6] text-[#064E3B]">
+                        {item.badge}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-[#0E2019]">{item.title}</h3>
+                    <p className="text-xs text-[#52685F] leading-relaxed mt-2">{item.desc}</p>
+                  </div>
+                  <button
+                    onClick={loginDemo}
+                    className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#064E3B] hover:underline"
+                  >
+                    Jelajahi Produk <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </ScrollReveal>
             ))}
           </div>
         </div>
       </section>
 
       {/* Daily Essentials & Solvia Play */}
-      <section id="harian" className="py-16 bg-white border-b border-[#E5EEE9]">
+      <section id="harian" className="py-16 bg-white/70 border-b border-[#E5EEE9]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-8">
           {/* Daily Bills */}
-          <div className="p-7 sm:p-8 rounded-3xl bg-[#F7FAF8] border border-[#DCE8E1]">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#064E3B]">
-              <Zap className="w-4 h-4 text-[#B08434]" />
-              Kebutuhan Harian Dalam Satu Sentuhan
-            </div>
-            <h3 className="font-serif-brand text-2xl font-semibold text-[#08291E] mt-2">
-              Isi Pulsa, Paket Data & Listrik Rumah PLN
-            </h3>
-            <p className="text-sm text-[#52685F] mt-2">
-              Deteksi otomatis operator seluler, pembelian token prabayar dengan kode 20 digit langsung di
-              resi, serta pelunasan tagihan listrik pascabayar setiap bulan.
-            </p>
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              <div className="p-4 rounded-2xl bg-white border border-[#E2ECE6]">
-                <Smartphone className="w-5 h-5 text-[#064E3B] mb-2" />
-                <p className="text-sm font-semibold text-[#0E2019]">Pulsa & Data All Operator</p>
-                <p className="text-xs text-[#52685F] mt-1">Telkomsel, XL, Indosat, Tri, Smartfren</p>
+          <ScrollReveal className="h-full">
+            <div className="h-full p-7 sm:p-8 rounded-3xl bg-[#F7FAF8] border border-[#DCE8E1]">
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#064E3B]">
+                <Zap className="w-4 h-4 text-[#B08434]" />
+                Kebutuhan Harian Dalam Satu Sentuhan
               </div>
-              <div className="p-4 rounded-2xl bg-white border border-[#E2ECE6]">
-                <Zap className="w-5 h-5 text-[#B08434] mb-2" />
-                <p className="text-sm font-semibold text-[#0E2019]">Token & Tagihan PLN</p>
-                <p className="text-xs text-[#52685F] mt-1">Kode token terbit instan & siap salin</p>
+              <h3 className="font-serif-brand text-2xl font-semibold text-[#08291E] mt-2">
+                Isi Pulsa, Paket Data & Listrik Rumah PLN
+              </h3>
+              <p className="text-sm text-[#52685F] mt-2">
+                Deteksi otomatis operator seluler, pembelian token prabayar dengan kode 20 digit langsung di
+                resi, serta pelunasan tagihan listrik pascabayar setiap bulan.
+              </p>
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                <div className="p-4 rounded-2xl bg-white border border-[#E2ECE6]">
+                  <Smartphone className="w-5 h-5 text-[#064E3B] mb-2" />
+                  <p className="text-sm font-semibold text-[#0E2019]">Pulsa & Data All Operator</p>
+                  <p className="text-xs text-[#52685F] mt-1">Telkomsel, XL, Indosat, Tri, Smartfren</p>
+                </div>
+                <div className="p-4 rounded-2xl bg-white border border-[#E2ECE6]">
+                  <Zap className="w-5 h-5 text-[#B08434] mb-2" />
+                  <p className="text-sm font-semibold text-[#0E2019]">Token & Tagihan PLN</p>
+                  <p className="text-xs text-[#52685F] mt-1">Kode token terbit instan & siap salin</p>
+                </div>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
 
           {/* Solvia Play & Vouchers */}
-          <div id="play" className="p-7 sm:p-8 rounded-3xl bg-[#064E3B] text-white">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#E8D5A9]">
-              <Gamepad2 className="w-4 h-4" />
-              Solvia Play & Reward Gaya Hidup
+          <ScrollReveal className="h-full" delay={90}>
+            <div id="play" className="h-full p-7 sm:p-8 rounded-3xl bg-[#064E3B] text-white">
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#E8D5A9]">
+                <Gamepad2 className="w-4 h-4" />
+                Solvia Play & Reward Gaya Hidup
+              </div>
+              <h3 className="font-serif-brand text-2xl font-semibold mt-2">
+                Mainkan Mini-Game, Tukar Kupon Shopee & Gojek
+              </h3>
+              <p className="text-sm text-white/80 mt-2">
+                Kumpulkan Solvia Poin dari transaksi perbankan maupun permainan ringan seperti{' '}
+                <span className="text-[#E8D5A9] font-medium">Tangkap Koin Soldia</span>,{' '}
+                <span className="text-[#E8D5A9] font-medium">Memori Zamrud</span>, dan{' '}
+                <span className="text-[#E8D5A9] font-medium">Roda Harian</span>.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                {['Shopee', 'ShopeeFood', 'Gojek', 'GoFood', 'Tokopedia', 'Grab'].map((brand) => (
+                  <span
+                    key={brand}
+                    className="px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-[#F6F9F7]"
+                  >
+                    Voucher {brand}
+                  </span>
+                ))}
+              </div>
+              <button
+                onClick={loginDemo}
+                className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#E8D5A9] text-[#043629] text-xs font-bold hover:bg-white transition-colors"
+              >
+                Masuk & Mainkan Sekarang <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
-            <h3 className="font-serif-brand text-2xl font-semibold mt-2">
-              Mainkan Mini-Game, Tukar Kupon Shopee & Gojek
-            </h3>
-            <p className="text-sm text-white/80 mt-2">
-              Kumpulkan Solvia Poin dari transaksi perbankan maupun permainan ringan seperti{' '}
-              <span className="text-[#E8D5A9] font-medium">Tangkap Koin Soldia</span>,{' '}
-              <span className="text-[#E8D5A9] font-medium">Memori Zamrud</span>, dan{' '}
-              <span className="text-[#E8D5A9] font-medium">Roda Harian</span>.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2">
-              {['Shopee', 'ShopeeFood', 'Gojek', 'GoFood', 'Tokopedia', 'Grab'].map((brand) => (
-                <span
-                  key={brand}
-                  className="px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-[#F6F9F7]"
-                >
-                  Voucher {brand}
-                </span>
-              ))}
-            </div>
-            <button
-              onClick={loginDemo}
-              className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#E8D5A9] text-[#043629] text-xs font-bold hover:bg-white transition-colors"
-            >
-              Masuk & Mainkan Sekarang <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* Philosophy & Footer */}
-      <footer id="filosofi" className="py-12 bg-white">
+      <footer id="filosofi" className="py-12 bg-white/70">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-3">
-            <SolviaLogo variant="full" size="md" />
-            <p className="text-xs text-[#52685F] max-w-md">
-              <strong className="text-[#064E3B]">Solvia</strong> — berasal dari kata{' '}
-              <em>Soldia</em> (Koin) dan <em>Via</em> (Jalan). Mengusung filosofi{' '}
-              <strong>&ldquo;Green like a gold&rdquo;</strong> untuk menghadirkan pertumbuhan finansial yang
-              matang, segar, dan bernilai abadi di Desktop, Android, maupun iOS.
-            </p>
-          </div>
-          <div className="text-xs text-[#52685F] space-y-1 md:text-right">
-            <p className="font-semibold text-[#064E3B]">PT Bank Solvia Digital Indonesia</p>
-            <p>Menara Solvia, Palembang</p>
-            <p>© 2026 Bank Solvia. Seluruh hak cipta dilindungi.</p>
-          </div>
+          <ScrollReveal>
+            <div className="space-y-3">
+              <SolviaLogo variant="full" size="md" />
+              <p className="text-xs text-[#52685F] max-w-md">
+                <strong className="text-[#064E3B]">Solvia</strong> — berasal dari kata{' '}
+                <em>Soldia</em> (Koin) dan <em>Via</em> (Jalan). Mengusung filosofi{' '}
+                <strong>&ldquo;Green like a gold&rdquo;</strong> untuk menghadirkan pertumbuhan finansial yang
+                matang dan segar.
+              </p>
+            </div>
+          </ScrollReveal>
+          <ScrollReveal delay={90}>
+            <div className="text-xs text-[#52685F] space-y-1 md:text-right">
+              <p className="font-semibold text-[#064E3B]">PT Bank Solvia Digital Indonesia</p>
+              <p>Menara Solvia, Palembang</p>
+              <p>© 2026 Bank Solvia. Seluruh hak cipta dilindungi.</p>
+            </div>
+          </ScrollReveal>
         </div>
       </footer>
 
@@ -789,6 +801,7 @@ export const LandingAuthPage: React.FC = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

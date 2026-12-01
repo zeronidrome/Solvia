@@ -5,6 +5,7 @@ import type { BankTransaction } from '../types/banking';
 import { useSolvia } from '../context/SolviaContext';
 import { formatIDR } from '../utils/format';
 import { PinModal } from '../components/PinModal';
+import { ScrollReveal } from '../components/ScrollReveal';
 
 interface TransferViewProps {
   onReceipt: (tx: BankTransaction) => void;
@@ -253,7 +254,8 @@ export const TransferView: React.FC<TransferViewProps> = ({ onReceipt }) => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <ScrollReveal>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="font-serif-brand text-2xl font-semibold text-[#08291E]">
             Transfer & Pembayaran QRIS
@@ -283,10 +285,12 @@ export const TransferView: React.FC<TransferViewProps> = ({ onReceipt }) => {
             <QrCode className="w-3.5 h-3.5" /> Bayar QRIS
           </button>
         </div>
-      </div>
+        </div>
+      </ScrollReveal>
 
       {tab === 'transfer' ? (
-        <div className="grid lg:grid-cols-12 gap-6">
+        <ScrollReveal>
+          <div className="grid lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 bg-white rounded-3xl border border-[#DCE8E1] p-6">
             {/* Saved recipients strip */}
             <div className="mb-6">
@@ -468,9 +472,11 @@ export const TransferView: React.FC<TransferViewProps> = ({ onReceipt }) => {
               </p>
             </div>
           </div>
-        </div>
+          </div>
+        </ScrollReveal>
       ) : (
-        <div className="grid lg:grid-cols-12 gap-6">
+        <ScrollReveal>
+          <div className="grid lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6 bg-white rounded-3xl border border-[#DCE8E1] p-6">
             <div className="p-5 rounded-2xl bg-[#064E3B] text-white flex items-center gap-4 mb-5">
               <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
@@ -573,7 +579,8 @@ export const TransferView: React.FC<TransferViewProps> = ({ onReceipt }) => {
               </button>
             </form>
           </div>
-        </div>
+          </div>
+        </ScrollReveal>
       )}
 
       {scannerOpen && (

@@ -20,6 +20,7 @@ import {
 import { VOUCHER_CATALOG } from '../data/seedData';
 import { useSolvia } from '../context/SolviaContext';
 import { formatDateShort, formatIDR, formatNumber } from '../utils/format';
+import { ScrollReveal } from '../components/ScrollReveal';
 
 /* ================= GAME 1: TANGKAP KOIN SOLDIA ================= */
 interface FallingItem {
@@ -494,7 +495,8 @@ export const PlayRewardsView: React.FC = () => {
   return (
     <div className="space-y-8">
       {/* Header Banner */}
-      <div className="rounded-3xl bg-[#064E3B] text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <ScrollReveal>
+        <div className="rounded-3xl bg-[#064E3B] text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#E8D5A9]">
             <Gamepad2 className="w-4 h-4" />
@@ -518,10 +520,12 @@ export const PlayRewardsView: React.FC = () => {
           </p>
           <p className="text-[11px] text-white/75">Siap ditukar kupon partner</p>
         </div>
-      </div>
+        </div>
+      </ScrollReveal>
 
       {/* Mini Games Grid */}
-      <section className="space-y-4">
+      <ScrollReveal>
+        <section className="space-y-4">
         <div className="flex items-center gap-2">
           <Gamepad2 className="w-5 h-5 text-[#064E3B]" />
           <h3 className="text-base font-bold text-[#0E2019]">Arena Mini-Game Berpintu Poin</h3>
@@ -534,10 +538,12 @@ export const PlayRewardsView: React.FC = () => {
             onClaim={claimDailySpin}
           />
         </div>
-      </section>
+        </section>
+      </ScrollReveal>
 
       {/* Voucher Catalog */}
-      <section className="space-y-4">
+      <ScrollReveal>
+        <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Tag className="w-5 h-5 text-[#064E3B]" />
@@ -606,10 +612,12 @@ export const PlayRewardsView: React.FC = () => {
             );
           })}
         </div>
-      </section>
+        </section>
+      </ScrollReveal>
 
       {/* Redeemed My Vouchers */}
-      <section className="space-y-4">
+      <ScrollReveal>
+        <section className="space-y-4">
         <div className="flex items-center gap-2">
           <Ticket className="w-5 h-5 text-[#B08434]" />
           <h3 className="text-base font-bold text-[#0E2019]">
@@ -668,7 +676,8 @@ export const PlayRewardsView: React.FC = () => {
             ))}
           </div>
         )}
-      </section>
+        </section>
+      </ScrollReveal>
     </div>
   );
 };

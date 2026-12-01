@@ -14,6 +14,7 @@ import { useSolvia } from '../context/SolviaContext';
 import { DEPOSIT_TERMS, type DepositTermMonths } from '../data/products';
 import { formatIDR } from '../utils/format';
 import { openGoogleRegistrationForm } from '../utils/googleForms';
+import { ScrollReveal } from '../components/ScrollReveal';
 
 export const ProductsView: React.FC = () => {
   const {
@@ -109,7 +110,8 @@ export const ProductsView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <ScrollReveal>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="font-serif-brand text-2xl font-semibold text-[#08291E]">
             Produk Perbankan Solvia
@@ -139,11 +141,13 @@ export const ProductsView: React.FC = () => {
             </button>
           ))}
         </div>
-      </div>
+        </div>
+      </ScrollReveal>
 
       {/* TABUNGAN */}
       {tab === 'tabungan' && (
-        <div className="grid lg:grid-cols-12 gap-6">
+        <ScrollReveal>
+          <div className="grid lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 space-y-4">
             {state.savingsPockets.length === 0 ? (
               <div className="p-8 rounded-3xl bg-white border border-[#DCE8E1] text-center text-sm text-[#52685F]">
@@ -289,12 +293,14 @@ export const ProductsView: React.FC = () => {
               Buat Kantong (Bunga 5,00% p.a.)
             </button>
           </form>
-        </div>
+          </div>
+        </ScrollReveal>
       )}
 
       {/* GIRO BISNIS */}
       {tab === 'giro' && (
-        <div className="grid lg:grid-cols-12 gap-6">
+        <ScrollReveal>
+          <div className="grid lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 space-y-4">
             {state.giroAccounts.length === 0 ? (
               <div className="p-8 rounded-3xl bg-white border border-[#DCE8E1] text-center text-sm text-[#52685F]">
@@ -407,12 +413,14 @@ export const ProductsView: React.FC = () => {
               Lanjutkan ke Formulir Giro
             </button>
           </form>
-        </div>
+          </div>
+        </ScrollReveal>
       )}
 
       {/* DEPOSITO */}
       {tab === 'deposito' && (
-        <div className="grid lg:grid-cols-12 gap-6">
+        <ScrollReveal>
+          <div className="grid lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 space-y-4">
             {state.deposits.length === 0 ? (
               <div className="p-8 rounded-3xl bg-white border border-[#DCE8E1] text-center text-sm text-[#52685F]">
@@ -510,12 +518,14 @@ export const ProductsView: React.FC = () => {
               Lanjutkan ke Formulir Deposito
             </button>
           </form>
-        </div>
+          </div>
+        </ScrollReveal>
       )}
 
       {/* PINJAMAN */}
       {tab === 'pinjaman' && (
-        <div className="grid lg:grid-cols-12 gap-6">
+        <ScrollReveal>
+          <div className="grid lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6 bg-white rounded-3xl border border-[#DCE8E1] p-6 space-y-5">
             <div className="flex items-center gap-2 text-[#064E3B]">
               <Calculator className="w-5 h-5" />
@@ -670,6 +680,7 @@ export const ProductsView: React.FC = () => {
             )}
           </div>
         </div>
+        </ScrollReveal>
       )}
     </div>
   );

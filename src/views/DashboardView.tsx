@@ -21,6 +21,7 @@ import type { BankTransaction, NavSection } from '../types/banking';
 import { useSolvia } from '../context/SolviaContext';
 import { formatDateTime, formatIDR, formatNumber } from '../utils/format';
 import { BankCardVisual } from '../components/BankCardVisual';
+import { ScrollReveal } from '../components/ScrollReveal';
 
 interface DashboardViewProps {
   onNavigate: (tab: NavSection) => void;
@@ -66,7 +67,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Row: Balance Hero + Card */}
-      <div className="grid lg:grid-cols-12 gap-6">
+      <ScrollReveal>
+        <div className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 bg-white rounded-3xl border border-[#DCE8E1] p-6 sm:p-7 flex flex-col justify-between shadow-xs">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -218,10 +220,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
           </div>
         </div>
-      </div>
+        </div>
+      </ScrollReveal>
 
       {/* Portfolio Summary Row */}
-      <div className="grid sm:grid-cols-3 gap-4">
+      <ScrollReveal>
+        <div className="grid sm:grid-cols-3 gap-4">
         <button
           type="button"
           onClick={() => onNavigate('products')}
@@ -272,10 +276,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {state.loans.filter((l) => l.status === 'Aktif').length} fasilitas pinjaman aktif
           </p>
         </button>
-      </div>
+        </div>
+      </ScrollReveal>
 
       {/* Cashflow Chart + Recent Transactions */}
-      <div className="grid lg:grid-cols-12 gap-6">
+      <ScrollReveal>
+        <div className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-5 bg-white rounded-3xl border border-[#DCE8E1] p-6">
           <div className="flex items-center justify-between mb-5">
             <div>
@@ -385,6 +391,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
       </div>
+      </ScrollReveal>
     </div>
   );
 };
