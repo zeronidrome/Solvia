@@ -2,7 +2,7 @@
 
 ## Giro and Deposito Google Forms
 
-Each Giro or Deposito registration can create a separate prefilled Google Form through Google Apps Script. See [`apps-script/README.md`](./apps-script/README.md) for deployment and configuration steps. Without a configured Apps Script URL, these registrations remain disabled.
+Giro registrations open the [Giro Google Form](https://forms.gle/m8g3xetBsj4wi3B87), and Deposito registrations open the [Deposito Google Form](https://forms.gle/CtUzBaGXH6HS4j7t5) in a new tab.
 
 ###
 

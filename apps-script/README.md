@@ -1,6 +1,6 @@
 # Google Forms integration
 
-The app posts the applicant name, email, requested amount, and Giro or Deposito details to a Google Apps Script web app. The script creates a separate Google Form for each request and opens a prefilled link in a new tab.
+The app currently opens these fixed forms directly: [Giro](https://forms.gle/m8g3xetBsj4wi3B87) and [Deposito](https://forms.gle/CtUzBaGXH6HS4j7t5). The Apps Script integration below is a legacy alternative and is not used by the current app flow.
 
 ## Deploy
 

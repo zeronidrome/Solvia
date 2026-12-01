@@ -80,15 +80,8 @@ export const ProductsView: React.FC = () => {
       notify('error', 'Saldo Tidak Mencukupi', 'Saldo rekening utama tidak cukup untuk setoran giro.');
       return;
     }
-    const formResult = openGoogleRegistrationForm({
-      product: 'Giro',
-      applicantName: state.customer.fullName,
-      applicantEmail: state.customer.email,
-      businessName: businessName.trim(),
-      amount: init,
-    });
-    if (!formResult.ok) {
-      notify('error', 'Google Form Belum Dibuka', formResult.message);
+    if (!openGoogleRegistrationForm('Giro')) {
+      notify('error', 'Google Form Belum Dibuka', 'Izinkan pop-up untuk membuka Google Form Giro, lalu coba lagi.');
       return;
     }
     if (openGiroAccount(businessName.trim(), init)) {
@@ -107,15 +100,8 @@ export const ProductsView: React.FC = () => {
       notify('error', 'Saldo Tidak Mencukupi', 'Setoran awal melebihi saldo rekening utama.');
       return;
     }
-    const formResult = openGoogleRegistrationForm({
-      product: 'Deposito',
-      applicantName: state.customer.fullName,
-      applicantEmail: state.customer.email,
-      amount,
-      tenorMonths: depositTerm,
-    });
-    if (!formResult.ok) {
-      notify('error', 'Google Form Belum Dibuka', formResult.message);
+    if (!openGoogleRegistrationForm('Deposito')) {
+      notify('error', 'Google Form Belum Dibuka', 'Izinkan pop-up untuk membuka Google Form Deposito, lalu coba lagi.');
       return;
     }
     openDepositAccount(amount, depositTerm);
@@ -385,7 +371,7 @@ export const ProductsView: React.FC = () => {
           >
             <h3 className="text-sm font-bold text-[#064E3B]">Buka Rekening Solvia Giro Bisnis</h3>
             <p className="text-xs text-[#52685F]">
-              Nikmati manajemen arus kas usaha, 25 lembar bilyet giro digital gratis, dan jasa giro kompetitif.
+              Nikmati manajemen arus kas usaha, 25 lembar bilyet giro digital gratis, dan jasa giro kompetitif. Formulir pengajuan akan terbuka di tab baru.
             </p>
             <div>
               <label className="block text-xs font-semibold text-[#3C5249] mb-1">
@@ -412,13 +398,13 @@ export const ProductsView: React.FC = () => {
               />
             </div>
             <p className="text-[11px] text-[#52685F]">
-              Nama, email, nama usaha, dan setoran dikirim ke Google Apps Script untuk membuat Google Form.
+              Lengkapi pengajuan melalui Google Form Giro yang terbuka setelah Anda melanjutkan.
             </p>
             <button
               type="submit"
               className="w-full py-3 rounded-xl bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#043629]"
             >
-              Aktifkan & Buat Google Form
+              Lanjutkan ke Formulir Giro
             </button>
           </form>
         </div>
@@ -478,7 +464,7 @@ export const ProductsView: React.FC = () => {
           >
             <h3 className="text-sm font-bold text-[#064E3B]">Daftarkan Deposito Solvia</h3>
             <p className="text-xs text-[#52685F]">
-              Pilih nominal dan tenor deposito. Google Form baru akan dibuat untuk setiap pendaftaran.
+              Pilih nominal dan tenor deposito. Formulir pengajuan akan terbuka di tab baru.
             </p>
             <div>
               <label className="block text-xs font-semibold text-[#3C5249] mb-1">
@@ -512,7 +498,7 @@ export const ProductsView: React.FC = () => {
               </select>
             </div>
             <p className="text-[11px] text-[#52685F]">
-              Nama, email, dan detail pengajuan dikirim ke Google Apps Script untuk membuat Google Form.
+              Lengkapi pengajuan melalui Google Form Deposito yang terbuka setelah Anda melanjutkan.
             </p>
             <p className="text-[11px] text-[#7B5B20]">
               Tenor dan bunga yang ditampilkan masih berupa simulasi.
@@ -521,7 +507,7 @@ export const ProductsView: React.FC = () => {
               type="submit"
               className="w-full py-3 rounded-xl bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#043629]"
             >
-              Daftarkan & Buat Google Form
+              Lanjutkan ke Formulir Deposito
             </button>
           </form>
         </div>
