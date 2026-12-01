@@ -1,10 +1,5 @@
 <h2 data-importer="text" align="left">Welcome to Solvia.</h2>
 
-## Giro and Deposito Google Forms
-
-Giro registrations open the [Giro Google Form](https://forms.gle/m8g3xetBsj4wi3B87), and Deposito registrations open the [Deposito Google Form](https://forms.gle/CtUzBaGXH6HS4j7t5) in a new tab.
-
-###
 
 <img data-importer="image" align="right" height="150" src="https://i.imgflip.com/65efzo.gif"  />
 
