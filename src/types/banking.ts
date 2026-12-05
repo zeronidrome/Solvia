@@ -76,6 +76,8 @@ export interface LoanAccount {
   status: 'Aktif' | 'Lunas';
 }
 
+export type TransferMethod = 'BI FAST' | 'SKN' | 'RTGS';
+
 export type TransactionCategory =
   | 'transfer'
   | 'pulsa'
@@ -91,6 +93,7 @@ export type TransactionCategory =
 export interface TransactionMetadata {
   recipientAccount?: string;
   recipientBank?: string;
+  transferMethod?: TransferMethod;
   phoneNumber?: string;
   provider?: string;
   meterId?: string;

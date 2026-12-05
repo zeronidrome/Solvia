@@ -8,10 +8,17 @@ import type {
   RedeemedVoucher,
   SavingsPocket,
   SolviaAppState,
+  TransferMethod,
   VoucherCatalogItem,
 } from '../types/banking';
 import { createInitialDemoState } from '../data/seedData';
-import { DEPOSIT_TERMS, type DepositTermMonths } from '../data/products';
+import {
+  calculateTransferAdminFee,
+  DEPOSIT_TERMS,
+  getTransferMethodInfo,
+  SAVINGS_MIN_INITIAL_DEPOSIT,
+  type DepositTermMonths,
+} from '../data/products';
 import {
   generateAccountNumber,
   generateCardNumber,
@@ -47,6 +54,7 @@ interface TransferPayload {
   bankName: string;
   accountNumber: string;
   amount: number;
+  transferMethod?: TransferMethod;
   note?: string;
   saveRecipient?: boolean;
 }
@@ -221,11 +229,21 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return null;
     }
     const isInternal = payload.bankName.toLowerCase().includes('solvia');
-    const adminFee = isInternal ? 0 : 2500;
+    const method: TransferMethod = payload.transferMethod ?? 'BI FAST';
+    const methodInfo = getTransferMethodInfo(method);
+    const adminFee = calculateTransferAdminFee(method, payload.amount, isInternal);
     const totalDebit = payload.amount + adminFee;
 
-    if (payload.amount < 10000) {
-      notify('error', 'Nominal Terlalu Kecil', 'Minimal transfer adalah Rp 10.000.');
+    if (payload.amount < methodInfo.minAmount) {
+      notify('error', 'Nominal Terlalu Kecil', `Minimal transfer adalah Rp ${methodInfo.minAmount.toLocaleString('id-ID')}.`);
+      return null;
+    }
+    if (!isInternal && payload.amount > methodInfo.maxAmount) {
+      notify(
+        'error',
+        `Melebihi Batas ${methodInfo.label}`,
+        `Maksimal transfer via ${methodInfo.label} adalah Rp ${methodInfo.maxAmount.toLocaleString('id-ID')}.`
+      );
       return null;
     }
     if (totalDebit > state.customer.balance) {
@@ -233,11 +251,14 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return null;
     }
 
+    const cleanBankName = payload.bankName.replace(' (Bebas Biaya)', '');
     const tx: BankTransaction = {
       id: `tx-${Date.now()}`,
       referenceNo: generateReferenceNo(),
       title: `Transfer ke ${payload.recipientName}`,
-      subtitle: `${payload.bankName.replace(' (Bebas Biaya)', '')} • ${payload.accountNumber}`,
+      subtitle: isInternal
+        ? `${cleanBankName} • ${payload.accountNumber}`
+        : `${cleanBankName} (${method}) • ${payload.accountNumber}`,
       category: 'transfer',
       direction: 'out',
       amount: totalDebit,
@@ -247,6 +268,7 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       metadata: {
         recipientAccount: payload.accountNumber,
         recipientBank: payload.bankName,
+        transferMethod: isInternal ? undefined : method,
         note: payload.note || undefined,
         pointsEarned: 15,
       },
@@ -456,6 +478,14 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     initialDeposit: number,
     dueDate: string
   ): boolean => {
+    if (initialDeposit < SAVINGS_MIN_INITIAL_DEPOSIT) {
+      notify(
+        'error',
+        'Setoran Awal Belum Memenuhi Syarat',
+        `Setoran awal minimal Tabungan Target adalah Rp ${SAVINGS_MIN_INITIAL_DEPOSIT.toLocaleString('id-ID')}.`
+      );
+      return false;
+    }
     if (initialDeposit > state.customer.balance) {
       notify('error', 'Saldo Tidak Mencukupi', 'Setoran awal melebihi saldo rekening utama.');
       return false;

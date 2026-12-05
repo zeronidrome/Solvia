@@ -7,17 +7,22 @@ import {
   CreditCard,
   Gamepad2,
   Gift,
+  HelpCircle,
   Landmark,
   Lock,
   Menu,
+  Send,
   ShieldCheck,
   Smartphone,
+  Timer,
   UserCheck,
   X,
   Zap,
 } from 'lucide-react';
 import { useSolvia } from '../context/SolviaContext';
+import { PRODUCT_CATALOG_INFO, type SolviaProductId } from '../data/products';
 import { formatIDR } from '../utils/format';
+import { ProductInfoModal } from './ProductInfoModal';
 import { SolviaLogo } from './SolviaLogo';
 import { ScrollReveal } from './ScrollReveal';
 
@@ -28,6 +33,7 @@ export const LandingAuthPage: React.FC = () => {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authTab, setAuthTab] = useState<AuthTab>('login');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [selectedProductInfo, setSelectedProductInfo] = useState<SolviaProductId | null>(null);
 
   // Login form
   const [loginId, setLoginId] = useState('mas.anis@solvia.id');
@@ -281,7 +287,7 @@ export const LandingAuthPage: React.FC = () => {
                     <ul className="mt-3 space-y-2 text-xs text-white/90">
                       <li className="flex items-center gap-2">
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#E8D5A9] shrink-0" />
-                        Transfer BI-FAST & QRIS Instan
+                        Transfer BI-FAST, SKN, RTGS & QRIS Instan
                       </li>
                       <li className="flex items-center gap-2">
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#E8D5A9] shrink-0" />
@@ -339,58 +345,108 @@ export const LandingAuthPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {[
               {
+                id: 'tabungan' as const,
                 icon: Coins,
                 title: 'Tabungan Solvia Prima',
                 badge: 'Hingga 5,25% p.a.',
                 desc: 'Kantong tabungan target fleksibel untuk dana darurat, investasi, maupun rencana keluarga tanpa biaya admin.',
               },
               {
+                id: 'giro' as const,
                 icon: Building2,
                 title: 'Solvia Giro Bisnis',
                 badge: 'Jasa Giro 2,25%',
                 desc: 'Rekening operasional usaha dengan fasilitas bilyet giro digital, mutasi lengkap, dan pemindahbukuan cepat.',
               },
               {
+                id: 'deposito' as const,
+                icon: Timer,
+                title: 'Deposito Berjangka Solvia',
+                badge: '3,5% – 5,0% p.a.',
+                desc: 'Simpanan berjangka 1 hingga 12 bulan dengan suku bunga tetap untuk memaksimalkan dana menganggur Anda.',
+              },
+              {
+                id: 'pinjaman' as const,
                 icon: Landmark,
                 title: 'Pinjaman & KTA Solvia',
                 badge: 'Bunga 0,8% / bln',
                 desc: 'Simulasi cicilan transparan dengan tenor 3 hingga 36 bulan serta pencairan langsung ke rekening utama.',
               },
               {
+                id: 'kartu' as const,
                 icon: CreditCard,
                 title: 'Kartu Debit & QRIS',
                 badge: 'Bebas Atur Limit',
                 desc: 'Kontrol penuh atas kartu fisik & virtual, fitur beku instan, serta pembayaran QRIS di jutaan merchant.',
               },
-            ].map((item, index) => (
-              <ScrollReveal key={item.title} delay={index * 80} className="h-full">
-                <div
-                  className="solvia-hover-card h-full p-6 rounded-3xl bg-white border border-[#DCE8E1] hover:border-[#064E3B]/40 transition-all flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-5">
-                      <div className="w-11 h-11 rounded-2xl bg-[#ECF5F1] text-[#064E3B] flex items-center justify-center">
-                        <item.icon className="w-5 h-5" />
-                      </div>
-                      <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#F4F8F6] text-[#064E3B]">
-                        {item.badge}
-                      </span>
-                    </div>
-                    <h3 className="text-base font-bold text-[#0E2019]">{item.title}</h3>
-                    <p className="text-xs text-[#52685F] leading-relaxed mt-2">{item.desc}</p>
-                  </div>
-                  <button
-                    onClick={loginDemo}
-                    className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#064E3B] hover:underline"
+              {
+                id: 'transfer' as const,
+                icon: Send,
+                title: 'Transfer BI-FAST, SKN & RTGS',
+                badge: 'Gratis s.d. Rp 500rb',
+                desc: 'Pilih jalur transfer resmi sesuai kebutuhan kecepatan & nominal. Biaya admin hanya berlaku di atas Rp 500.000.',
+              },
+            ].map((item, index) => {
+              const info = PRODUCT_CATALOG_INFO[item.id];
+              return (
+                <ScrollReveal key={item.title} delay={index * 60} className="h-full">
+                  <div
+                    className="solvia-hover-card h-full p-6 rounded-3xl bg-white border border-[#DCE8E1] hover:border-[#064E3B]/40 transition-all flex flex-col justify-between"
                   >
-                    Jelajahi Produk <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </ScrollReveal>
-            ))}
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-4">
+                        <div className="w-11 h-11 rounded-2xl bg-[#ECF5F1] text-[#064E3B] flex items-center justify-center shrink-0">
+                          <item.icon className="w-5 h-5" />
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#F4F8F6] text-[#064E3B]">
+                            {item.badge}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedProductInfo(item.id)}
+                            className="w-7 h-7 rounded-full bg-[#ECF5F1] text-[#064E3B] hover:bg-[#064E3B] hover:text-white flex items-center justify-center transition-colors"
+                            title={`Lihat persyaratan, ketentuan & asal modal ${item.title}`}
+                            aria-label={`Persyaratan dan ketentuan ${item.title}`}
+                          >
+                            <HelpCircle className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                      <h3 className="text-base font-bold text-[#0E2019]">{item.title}</h3>
+                      <p className="text-xs text-[#52685F] leading-relaxed mt-2">{item.desc}</p>
+                      <div className="mt-3 pt-3 border-t border-[#EEF4F0] space-y-1 text-[11px]">
+                        <p className="text-[#3C5249]">
+                          <strong className="text-[#064E3B]">Setoran Awal:</strong> {info.initialDepositLabel}
+                        </p>
+                        <p className="text-[#52685F] line-clamp-2">
+                          <strong className="text-[#9A7127]">Kegunaan:</strong> {info.purposeSummary}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-5 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={loginDemo}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#064E3B] hover:underline"
+                      >
+                        Jelajahi Produk <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProductInfo(item.id)}
+                        className="text-[11px] font-semibold text-[#9A7127] hover:underline"
+                      >
+                        Syarat & Modal (?)
+                      </button>
+                    </div>
+                  </div>
+                </ScrollReveal>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -733,6 +789,9 @@ export const LandingAuthPage: React.FC = () => {
                             </button>
                           ))}
                         </div>
+                        <p className="mt-2 text-[11px] text-[#52685F] leading-relaxed">
+                          Setoran awal menjadi saldo aktif pertama di Rekening Utama Anda (berasal dari dana pribadi/penghasilan nasabah) untuk bertransaksi, membuka Tabungan Target, Giro, maupun Deposito.
+                        </p>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
@@ -801,6 +860,11 @@ export const LandingAuthPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <ProductInfoModal
+        productId={selectedProductInfo}
+        onClose={() => setSelectedProductInfo(null)}
+      />
       </div>
     </div>
   );

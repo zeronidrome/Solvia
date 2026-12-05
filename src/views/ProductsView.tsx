@@ -6,14 +6,24 @@ import {
   CheckCircle2,
   Coins,
   FileCheck2,
+  HelpCircle,
   Landmark,
   Plus,
   Timer,
 } from 'lucide-react';
 import { useSolvia } from '../context/SolviaContext';
-import { DEPOSIT_TERMS, type DepositTermMonths } from '../data/products';
+import {
+  DEPOSIT_MIN_INITIAL_DEPOSIT,
+  DEPOSIT_TERMS,
+  GIRO_MIN_INITIAL_DEPOSIT,
+  PRODUCT_CATALOG_INFO,
+  SAVINGS_MIN_INITIAL_DEPOSIT,
+  type DepositTermMonths,
+  type SolviaProductId,
+} from '../data/products';
 import { formatIDR } from '../utils/format';
 import { openGoogleRegistrationForm } from '../utils/googleForms';
+import { ProductInfoModal } from '../components/ProductInfoModal';
 import { ScrollReveal } from '../components/ScrollReveal';
 
 export const ProductsView: React.FC = () => {
@@ -30,6 +40,7 @@ export const ProductsView: React.FC = () => {
   } = useSolvia();
 
   const [tab, setTab] = useState<'tabungan' | 'giro' | 'deposito' | 'pinjaman'>('tabungan');
+  const [infoProductId, setInfoProductId] = useState<SolviaProductId | null>(null);
 
   // Savings state
   const [pocketName, setPocketName] = useState('');
@@ -65,6 +76,14 @@ export const ProductsView: React.FC = () => {
       notify('error', 'Data Kantong Belum Valid', 'Isi nama kantong & target minimal Rp 500.000.');
       return;
     }
+    if (init < SAVINGS_MIN_INITIAL_DEPOSIT) {
+      notify(
+        'error',
+        'Setoran Awal Tabungan',
+        `Setoran awal minimal adalah ${formatIDR(SAVINGS_MIN_INITIAL_DEPOSIT)}.`
+      );
+      return;
+    }
     if (createSavingsPocket(pocketName.trim(), pocketCategory, target, init, '2027-12-31')) {
       setPocketName('');
     }
@@ -73,8 +92,12 @@ export const ProductsView: React.FC = () => {
   const handleOpenGiro = (e: React.FormEvent) => {
     e.preventDefault();
     const init = Number(giroInitial.replace(/\D/g, '')) || 0;
-    if (!businessName.trim() || init < 5000000) {
-      notify('error', 'Pembukaan Giro', 'Masukkan nama badan usaha & setoran minimal Rp 5.000.000.');
+    if (!businessName.trim() || init < GIRO_MIN_INITIAL_DEPOSIT) {
+      notify(
+        'error',
+        'Pembukaan Giro',
+        `Masukkan nama badan usaha & setoran awal minimal ${formatIDR(GIRO_MIN_INITIAL_DEPOSIT)}.`
+      );
       return;
     }
     if (init > state.customer.balance) {
@@ -93,8 +116,12 @@ export const ProductsView: React.FC = () => {
   const handleOpenDeposit = (e: React.FormEvent) => {
     e.preventDefault();
     const amount = Number(depositAmount.replace(/\D/g, '')) || 0;
-    if (amount < 1000000) {
-      notify('error', 'Pembukaan Deposito', 'Masukkan setoran minimal Rp 1.000.000.');
+    if (amount < DEPOSIT_MIN_INITIAL_DEPOSIT) {
+      notify(
+        'error',
+        'Pembukaan Deposito',
+        `Masukkan setoran awal minimal ${formatIDR(DEPOSIT_MIN_INITIAL_DEPOSIT)}.`
+      );
       return;
     }
     if (amount > state.customer.balance) {
@@ -121,28 +148,89 @@ export const ProductsView: React.FC = () => {
           </p>
         </div>
 
-        <div className="inline-flex p-1 rounded-2xl bg-white border border-[#DCE8E1] self-start overflow-x-auto max-w-full">
+        <div className="inline-flex p-1 rounded-2xl bg-white border border-[#DCE8E1] self-start overflow-x-auto max-w-full gap-1">
           {[
             { id: 'tabungan' as const, label: 'Tabungan', icon: Coins },
             { id: 'giro' as const, label: 'Giro Bisnis', icon: Building2 },
             { id: 'deposito' as const, label: 'Deposito', icon: Timer },
             { id: 'pinjaman' as const, label: 'Pinjaman', icon: Landmark },
           ].map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
-                tab === item.id ? 'bg-[#064E3B] text-white' : 'text-[#52685F]'
-              }`}
-            >
-              <item.icon className="w-3.5 h-3.5" />
-              {item.label}
-            </button>
+            <div key={item.id} className="inline-flex items-center">
+              <button
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`inline-flex items-center gap-1.5 pl-3.5 pr-2 py-2 rounded-l-xl text-xs font-semibold transition-all ${
+                  tab === item.id ? 'bg-[#064E3B] text-white' : 'text-[#52685F] hover:text-[#0E2019]'
+                }`}
+              >
+                <item.icon className="w-3.5 h-3.5" />
+                {item.label}
+              </button>
+              <button
+                type="button"
+                onClick={() => setInfoProductId(item.id)}
+                title={`Persyaratan & info modal ${item.label}`}
+                aria-label={`Lihat persyaratan dan ketentuan ${item.label}`}
+                className={`p-2 rounded-r-xl text-xs transition-all ${
+                  tab === item.id
+                    ? 'bg-[#064E3B] text-[#E8D5A9] hover:text-white border-l border-white/15'
+                    : 'text-[#52685F] hover:text-[#064E3B] hover:bg-[#ECF5F1]'
+                }`}
+              >
+                <HelpCircle className="w-3.5 h-3.5" />
+              </button>
+            </div>
           ))}
         </div>
         </div>
       </ScrollReveal>
+
+      {/* Active Product Info Strip: Setoran Awal, Kegunaan, Asal Modal, & ? Button */}
+      {(() => {
+        const activeInfo = PRODUCT_CATALOG_INFO[tab];
+        return (
+          <ScrollReveal>
+            <div className="p-5 rounded-3xl bg-white border border-[#DCE8E1] space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-3 py-1 rounded-full bg-[#ECF5F1] text-[#064E3B] text-xs font-bold">
+                    {activeInfo.title}
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-[#FDF7E8] border border-[#EBDAB0] text-[#9A7127] text-xs font-bold">
+                    Setoran Awal: {activeInfo.initialDepositLabel}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInfoProductId(tab)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#043629] transition-colors"
+                >
+                  <HelpCircle className="w-4 h-4 text-[#E8D5A9]" />
+                  Syarat & Ketentuan Lengkap
+                </button>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-3 text-xs">
+                <div className="p-3.5 rounded-2xl bg-[#F7FAF8] border border-[#E4EDE8]">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#064E3B] mb-1">
+                    Untuk Apa Produk Ini
+                  </p>
+                  <p className="text-[#3C5249] leading-relaxed">{activeInfo.purposeSummary}</p>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-[#FDFBF6] border border-[#ECE1C8]">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A7127] mb-1">
+                    Darimana Datangnya Modal
+                  </p>
+                  <p className="text-[#4D5A54] leading-relaxed">
+                    <strong>Nasabah:</strong> {activeInfo.capitalCustomerOrigin}{' '}
+                    <strong className="text-[#9A7127]">Bank Solvia:</strong> {activeInfo.capitalBankOrigin}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </ScrollReveal>
+        );
+      })()}
 
       {/* TABUNGAN */}
       {tab === 'tabungan' && (
@@ -230,9 +318,20 @@ export const ProductsView: React.FC = () => {
             onSubmit={handleCreatePocket}
             className="lg:col-span-5 bg-white rounded-3xl border border-[#DCE8E1] p-6 h-fit space-y-4"
           >
-            <div className="flex items-center gap-2 text-[#064E3B]">
-              <Plus className="w-4 h-4" />
-              <h3 className="text-sm font-bold">Buka Kantong Tabungan Baru</h3>
+            <div className="flex items-center justify-between gap-2 text-[#064E3B]">
+              <div className="flex items-center gap-2">
+                <Plus className="w-4 h-4" />
+                <h3 className="text-sm font-bold">Buka Kantong Tabungan Baru</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInfoProductId('tabungan')}
+                className="p-1.5 rounded-full bg-[#ECF5F1] text-[#064E3B] hover:bg-[#DCECE4] transition-colors"
+                title="Lihat syarat & ketentuan Tabungan"
+                aria-label="Persyaratan Tabungan"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </button>
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#3C5249] mb-1">
@@ -275,7 +374,7 @@ export const ProductsView: React.FC = () => {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[#3C5249] mb-1">
-                  Setoran Awal (Rp)
+                  Setoran Awal (Min. Rp 100rb)
                 </label>
                 <input
                   type="text"
@@ -285,6 +384,19 @@ export const ProductsView: React.FC = () => {
                   className="w-full px-3 py-2.5 rounded-xl border border-[#D4E2DA] text-sm tabular-nums"
                 />
               </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <span className="text-[11px] text-[#52685F] self-center mr-1">Setoran Awal:</span>
+              {[100000, 500000, 1000000].map((val) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setPocketInitial(String(val))}
+                  className="px-2.5 py-1 rounded-lg bg-[#F4F8F6] hover:bg-[#E7F2EC] text-[11px] font-semibold text-[#064E3B] tabular-nums"
+                >
+                  {formatIDR(val)}
+                </button>
+              ))}
             </div>
             <button
               type="submit"
@@ -375,7 +487,18 @@ export const ProductsView: React.FC = () => {
             onSubmit={handleOpenGiro}
             className="lg:col-span-5 bg-white rounded-3xl border border-[#DCE8E1] p-6 h-fit space-y-4"
           >
-            <h3 className="text-sm font-bold text-[#064E3B]">Buka Rekening Solvia Giro Bisnis</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-[#064E3B]">Buka Rekening Solvia Giro Bisnis</h3>
+              <button
+                type="button"
+                onClick={() => setInfoProductId('giro')}
+                className="p-1.5 rounded-full bg-[#ECF5F1] text-[#064E3B] hover:bg-[#DCECE4] transition-colors"
+                title="Lihat syarat & ketentuan Giro Bisnis"
+                aria-label="Persyaratan Giro Bisnis"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </button>
+            </div>
             <p className="text-xs text-[#52685F]">
               Nikmati manajemen arus kas usaha, 25 lembar bilyet giro digital gratis, dan jasa giro kompetitif. Formulir pengajuan akan terbuka di tab baru.
             </p>
@@ -402,6 +525,18 @@ export const ProductsView: React.FC = () => {
                 onChange={(e) => setGiroInitial(e.target.value.replace(/\D/g, ''))}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#D4E2DA] text-sm font-semibold tabular-nums"
               />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {[5000000, 10000000, 25000000].map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setGiroInitial(String(val))}
+                    className="px-2.5 py-1 rounded-lg bg-[#F4F8F6] hover:bg-[#E7F2EC] text-[11px] font-semibold text-[#064E3B] tabular-nums"
+                  >
+                    {formatIDR(val)}
+                  </button>
+                ))}
+              </div>
             </div>
             <p className="text-[11px] text-[#52685F]">
               Lengkapi pengajuan melalui Google Form Giro yang terbuka setelah Anda melanjutkan.
@@ -470,13 +605,24 @@ export const ProductsView: React.FC = () => {
             onSubmit={handleOpenDeposit}
             className="lg:col-span-5 bg-white rounded-3xl border border-[#DCE8E1] p-6 h-fit space-y-4"
           >
-            <h3 className="text-sm font-bold text-[#064E3B]">Daftarkan Deposito Solvia</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-[#064E3B]">Daftarkan Deposito Solvia</h3>
+              <button
+                type="button"
+                onClick={() => setInfoProductId('deposito')}
+                className="p-1.5 rounded-full bg-[#ECF5F1] text-[#064E3B] hover:bg-[#DCECE4] transition-colors"
+                title="Lihat syarat & ketentuan Deposito"
+                aria-label="Persyaratan Deposito"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </button>
+            </div>
             <p className="text-xs text-[#52685F]">
               Pilih nominal dan tenor deposito. Formulir pengajuan akan terbuka di tab baru.
             </p>
             <div>
               <label className="block text-xs font-semibold text-[#3C5249] mb-1">
-                Setoran Deposito (Min. Rp 1.000.000)
+                Setoran Awal Deposito (Min. Rp 1.000.000)
               </label>
               <input
                 type="text"
@@ -485,6 +631,18 @@ export const ProductsView: React.FC = () => {
                 onChange={(e) => setDepositAmount(e.target.value.replace(/\D/g, ''))}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#D4E2DA] text-sm font-semibold tabular-nums"
               />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {[1000000, 5000000, 10000000, 25000000].map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setDepositAmount(String(val))}
+                    className="px-2.5 py-1 rounded-lg bg-[#F4F8F6] hover:bg-[#E7F2EC] text-[11px] font-semibold text-[#064E3B] tabular-nums"
+                  >
+                    {formatIDR(val)}
+                  </button>
+                ))}
+              </div>
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#3C5249] mb-1">Tenor</label>
@@ -527,9 +685,20 @@ export const ProductsView: React.FC = () => {
         <ScrollReveal>
           <div className="grid lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6 bg-white rounded-3xl border border-[#DCE8E1] p-6 space-y-5">
-            <div className="flex items-center gap-2 text-[#064E3B]">
-              <Calculator className="w-5 h-5" />
-              <h3 className="text-sm font-bold">Kalkulator & Pengajuan Pinjaman Online</h3>
+            <div className="flex items-center justify-between gap-2 text-[#064E3B]">
+              <div className="flex items-center gap-2">
+                <Calculator className="w-5 h-5" />
+                <h3 className="text-sm font-bold">Kalkulator & Pengajuan Pinjaman Online</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInfoProductId('pinjaman')}
+                className="p-1.5 rounded-full bg-[#ECF5F1] text-[#064E3B] hover:bg-[#DCECE4] transition-colors"
+                title="Lihat syarat, ketentuan & asal modal Pinjaman"
+                aria-label="Persyaratan Pinjaman"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </button>
             </div>
 
             <div>
@@ -682,6 +851,7 @@ export const ProductsView: React.FC = () => {
         </div>
         </ScrollReveal>
       )}
+      <ProductInfoModal productId={infoProductId} onClose={() => setInfoProductId(null)} />
     </div>
   );
 };
