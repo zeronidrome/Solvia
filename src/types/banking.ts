@@ -41,17 +41,22 @@ export interface SavingsPocket {
   currentAmount: number;
   interestRate: number;
   dueDate: string;
+  sopDocuments?: string[];
 }
 
 export interface GiroAccount {
   id: string;
   businessName: string;
+  entityType?: string;
+  npwp?: string;
+  nibNumber?: string;
   accountNumber: string;
   balance: number;
   interestRate: number;
   chequeAvailable: number;
   status: 'Aktif' | 'Dalam Review';
   monthlyTurnover: number;
+  sopDocuments?: string[];
 }
 
 export interface DepositAccount {
@@ -61,6 +66,22 @@ export interface DepositAccount {
   tenorMonths: number;
   openedAt: string;
   maturityDate: string;
+  maturityInstruction?: 'Non-ARO' | 'ARO' | 'ARO+';
+  sourceOfFunds?: string;
+  npwp?: string;
+  sopDocuments?: string[];
+}
+
+export interface LoanCollateral {
+  type: string;
+  description: string;
+  estimatedValue: number;
+  guarantorName: string;
+  guarantorRelation: string;
+  collateralPhotoName: string;
+  documentPhotoName: string;
+  ktpPhotoName: string;
+  incomeSlipName: string;
 }
 
 export interface LoanAccount {
@@ -74,6 +95,7 @@ export interface LoanAccount {
   monthlyInstallment: number;
   nextDueDate: string;
   status: 'Aktif' | 'Lunas';
+  collateral?: LoanCollateral;
 }
 
 export type TransferMethod = 'BI FAST' | 'SKN' | 'RTGS';

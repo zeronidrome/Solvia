@@ -295,7 +295,7 @@ export const LandingAuthPage: React.FC = () => {
                       </li>
                       <li className="flex items-center gap-2">
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#E8D5A9] shrink-0" />
-                        Tabungan Target, Giro & KTA Online
+                        Tabungan Target, Giro, Deposito & Kredit Berjaminan
                       </li>
                       <li className="flex items-center gap-2">
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#E8D5A9] shrink-0" />
@@ -371,9 +371,9 @@ export const LandingAuthPage: React.FC = () => {
               {
                 id: 'pinjaman' as const,
                 icon: Landmark,
-                title: 'Pinjaman & KTA Solvia',
+                title: 'Kredit & Pembiayaan Berjaminan',
                 badge: 'Bunga 0,8% / bln',
-                desc: 'Simulasi cicilan transparan dengan tenor 3 hingga 36 bulan serta pencairan langsung ke rekening utama.',
+                desc: 'Pembiayaan modal usaha & multiguna hingga Rp 150 Juta dengan jaminan aset (BPKB/SHM/Deposito), lampiran foto agunan, dan cicilan transparan.',
               },
               {
                 id: 'kartu' as const,
@@ -418,29 +418,53 @@ export const LandingAuthPage: React.FC = () => {
                       </div>
                       <h3 className="text-base font-bold text-[#0E2019]">{item.title}</h3>
                       <p className="text-xs text-[#52685F] leading-relaxed mt-2">{item.desc}</p>
-                      <div className="mt-3 pt-3 border-t border-[#EEF4F0] space-y-1 text-[11px]">
+                      <div className="mt-3 pt-3 border-t border-[#EEF4F0] space-y-2.5 text-[11px]">
                         <p className="text-[#3C5249]">
-                          <strong className="text-[#064E3B]">Setoran Awal:</strong> {info.initialDepositLabel}
+                          <strong className="text-[#064E3B]">Setoran / Agunan:</strong> {info.initialDepositLabel}
                         </p>
-                        <p className="text-[#52685F] line-clamp-2">
-                          <strong className="text-[#9A7127]">Kegunaan:</strong> {info.purposeSummary}
-                        </p>
+                        <div className="p-3 rounded-2xl bg-[#F7FAF8] border border-[#E4EDE8] space-y-1.5">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#064E3B]">
+                            Syarat Pembukaan / Pemakaian (SOP Bank)
+                          </p>
+                          <ul className="space-y-1 text-[#2B4037]">
+                            {info.sopDocuments.slice(0, 3).map((doc) => (
+                              <li key={doc} className="flex items-start gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#064E3B] shrink-0 mt-0.5" />
+                                <span>{doc}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div className="p-3 rounded-2xl bg-[#FDFBF6] border border-[#ECE1C8] space-y-1">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A7127]">
+                            Ketentuan Utama
+                          </p>
+                          <p className="text-[#4D5A54] leading-relaxed">
+                            {info.terms[0]}
+                          </p>
+                          {info.collateralRequirement && (
+                            <p className="text-[#7B5B20] font-medium leading-relaxed pt-0.5">
+                              • Wajib melampirkan foto fisik jaminan & dokumen kepemilikan sebelum dana cair.
+                            </p>
+                          )}
+                        </div>
                       </div>
                     </div>
-                    <div className="mt-5 flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={loginDemo}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#064E3B] hover:underline"
-                      >
-                        Jelajahi Produk <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
+                    <div className="mt-5 pt-3 border-t border-[#EEF4F0] flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => setSelectedProductInfo(item.id)}
-                        className="text-[11px] font-semibold text-[#9A7127] hover:underline"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#ECF5F1] text-[#064E3B] text-[11px] font-semibold hover:bg-[#DCECE4] transition-colors"
                       >
-                        Syarat & Modal (?)
+                        <HelpCircle className="w-3.5 h-3.5" />
+                        Syarat & Ketentuan Lengkap
+                      </button>
+                      <button
+                        type="button"
+                        onClick={loginDemo}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#064E3B] hover:underline"
+                      >
+                        Buka Produk <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>

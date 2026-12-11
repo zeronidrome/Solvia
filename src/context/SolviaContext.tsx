@@ -5,6 +5,7 @@ import type {
   DepositAccount,
   GiroAccount,
   LoanAccount,
+  LoanCollateral,
   RedeemedVoucher,
   SavingsPocket,
   SolviaAppState,
@@ -74,12 +75,43 @@ interface SolviaContextValue {
   buyPulsa: (phone: string, provider: string, label: string, price: number, points: number) => BankTransaction | null;
   buyPlnToken: (meterId: string, nominal: number, price: number, estKwh: string, points: number) => BankTransaction | null;
   payPlnPostpaid: (meterId: string, customerName: string, billAmount: number) => BankTransaction | null;
-  createSavingsPocket: (name: string, category: string, targetAmount: number, initialDeposit: number, dueDate: string) => boolean;
+  createSavingsPocket: (
+    name: string,
+    category: string,
+    targetAmount: number,
+    initialDeposit: number,
+    dueDate: string,
+    sopDocuments?: string[]
+  ) => boolean;
   topUpSavingsPocket: (pocketId: string, amount: number) => boolean;
-  openGiroAccount: (businessName: string, initialDeposit: number) => boolean;
-  openDepositAccount: (principal: number, tenorMonths: DepositTermMonths) => boolean;
+  openGiroAccount: (
+    businessName: string,
+    initialDeposit: number,
+    details?: {
+      entityType?: string;
+      npwp?: string;
+      nibNumber?: string;
+      sopDocuments?: string[];
+    }
+  ) => boolean;
+  openDepositAccount: (
+    principal: number,
+    tenorMonths: DepositTermMonths,
+    details?: {
+      maturityInstruction?: 'Non-ARO' | 'ARO' | 'ARO+';
+      sourceOfFunds?: string;
+      npwp?: string;
+      sopDocuments?: string[];
+    }
+  ) => boolean;
   transferGiro: (giroId: string, amount: number, direction: 'toMain' | 'fromMain') => boolean;
-  applyLoan: (productName: string, principal: number, tenorMonths: number, annualRate: number) => boolean;
+  applyLoan: (
+    productName: string,
+    principal: number,
+    tenorMonths: number,
+    annualRate: number,
+    collateral?: LoanCollateral
+  ) => boolean;
   payLoanInstallment: (loanId: string) => boolean;
   addGamePoints: (points: number, gameName: string) => void;
   claimDailySpin: (points: number) => boolean;
@@ -476,7 +508,8 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     category: string,
     targetAmount: number,
     initialDeposit: number,
-    dueDate: string
+    dueDate: string,
+    sopDocuments?: string[]
   ): boolean => {
     if (initialDeposit < SAVINGS_MIN_INITIAL_DEPOSIT) {
       notify(
@@ -498,6 +531,7 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       currentAmount: initialDeposit,
       interestRate: 5.0,
       dueDate,
+      sopDocuments,
     };
     const txList: BankTransaction[] =
       initialDeposit > 0
@@ -513,6 +547,9 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               adminFee: 0,
               timestamp: new Date().toISOString(),
               status: 'Berhasil',
+              metadata: sopDocuments?.length
+                ? { note: `Dokumen SOP: ${sopDocuments.join(', ')}` }
+                : undefined,
             },
           ]
         : [];
@@ -568,7 +605,16 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return true;
   };
 
-  const openGiroAccount = (businessName: string, initialDeposit: number): boolean => {
+  const openGiroAccount = (
+    businessName: string,
+    initialDeposit: number,
+    details?: {
+      entityType?: string;
+      npwp?: string;
+      nibNumber?: string;
+      sopDocuments?: string[];
+    }
+  ): boolean => {
     if (initialDeposit > state.customer.balance) {
       notify('error', 'Saldo Tidak Mencukupi', 'Saldo rekening utama tidak cukup untuk setoran giro.');
       return false;
@@ -577,12 +623,16 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const giro: GiroAccount = {
       id: `giro-${Date.now()}`,
       businessName,
+      entityType: details?.entityType,
+      npwp: details?.npwp,
+      nibNumber: details?.nibNumber,
       accountNumber: accNo,
       balance: initialDeposit,
       interestRate: 2.25,
       chequeAvailable: 25,
       status: 'Aktif',
       monthlyTurnover: initialDeposit,
+      sopDocuments: details?.sopDocuments,
     };
     const tx: BankTransaction = {
       id: `tx-${Date.now()}`,
@@ -595,6 +645,9 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       adminFee: 0,
       timestamp: new Date().toISOString(),
       status: 'Berhasil',
+      metadata: details?.sopDocuments?.length
+        ? { note: `Dokumen SOP: ${details.sopDocuments.join(', ')}` }
+        : undefined,
     };
     setState((prev) => ({
       ...prev,
@@ -610,7 +663,16 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return true;
   };
 
-  const openDepositAccount = (principal: number, tenorMonths: DepositTermMonths): boolean => {
+  const openDepositAccount = (
+    principal: number,
+    tenorMonths: DepositTermMonths,
+    details?: {
+      maturityInstruction?: 'Non-ARO' | 'ARO' | 'ARO+';
+      sourceOfFunds?: string;
+      npwp?: string;
+      sopDocuments?: string[];
+    }
+  ): boolean => {
     const term = DEPOSIT_TERMS.find((item) => item.months === tenorMonths);
     if (principal < 1000000 || !term) {
       notify('error', 'Pembukaan Deposito', 'Setoran minimal Rp 1.000.000 dan pilih tenor yang tersedia.');
@@ -640,6 +702,10 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       tenorMonths,
       openedAt: openedAt.toISOString(),
       maturityDate: maturity.toISOString().split('T')[0],
+      maturityInstruction: details?.maturityInstruction,
+      sourceOfFunds: details?.sourceOfFunds,
+      npwp: details?.npwp,
+      sopDocuments: details?.sopDocuments,
     };
     const tx: BankTransaction = {
       id: `tx-${Date.now()}`,
@@ -652,6 +718,13 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       adminFee: 0,
       timestamp: openedAt.toISOString(),
       status: 'Berhasil',
+      metadata: details?.sopDocuments?.length
+        ? {
+            note: `${details.maturityInstruction ?? 'Non-ARO'} • Sumber: ${
+              details.sourceOfFunds ?? 'Rekening Utama'
+            }`,
+          }
+        : undefined,
     };
 
     setState((prev) => ({
@@ -721,8 +794,26 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     productName: string,
     principal: number,
     tenorMonths: number,
-    annualRate: number
+    annualRate: number,
+    collateral?: LoanCollateral
   ): boolean => {
+    if (!collateral || !collateral.collateralPhotoName || !collateral.documentPhotoName) {
+      notify(
+        'error',
+        'Agunan & Lampiran Foto Wajib',
+        'Sesuai SOP Kredit Bank, lampirkan jaminan beserta foto fisik barang & dokumen kepemilikannya.'
+      );
+      return false;
+    }
+    if (collateral.estimatedValue < principal * 1.2) {
+      notify(
+        'error',
+        'Nilai Taksasi Jaminan Kurang',
+        'Nilai taksasi agunan minimal 120% dari plafon kredit yang diajukan.'
+      );
+      return false;
+    }
+
     const totalInterest = principal * (annualRate / 100) * (tenorMonths / 12);
     const monthlyInstallment = Math.round((principal + totalInterest) / tenorMonths);
     const nextDue = new Date(Date.now() + 30 * 86400 * 1000).toISOString().split('T')[0];
@@ -738,19 +829,23 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       monthlyInstallment,
       nextDueDate: nextDue,
       status: 'Aktif',
+      collateral,
     };
 
     const tx: BankTransaction = {
       id: `tx-${Date.now()}`,
       referenceNo: generateReferenceNo(),
       title: `Pencairan ${productName}`,
-      subtitle: `Tenor ${tenorMonths} bulan • Bunga ${annualRate}% p.a.`,
+      subtitle: `Tenor ${tenorMonths} bln • Agunan ${collateral.type}`,
       category: 'pinjaman',
       direction: 'in',
       amount: principal,
       adminFee: 0,
       timestamp: new Date().toISOString(),
       status: 'Berhasil',
+      metadata: {
+        note: `Jaminan: ${collateral.description} (Penjamin: ${collateral.guarantorName})`,
+      },
     };
 
     setState((prev) => ({

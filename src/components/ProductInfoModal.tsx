@@ -3,9 +3,11 @@ import {
   Building2,
   CheckCircle2,
   Coins,
+  FileCheck2,
   FileText,
   HelpCircle,
   Landmark,
+  ShieldAlert,
   ShieldCheck,
   Wallet,
   X,
@@ -115,6 +117,36 @@ export const ProductInfoModal: React.FC<ProductInfoModalProps> = ({ productId, o
               </div>
             </div>
           </div>
+
+          {/* Dokumen SOP Wajib */}
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#064E3B]">
+              <FileCheck2 className="w-4 h-4 text-[#B08434]" />
+              Dokumen SOP Bank Wajib
+            </div>
+            <div className="grid sm:grid-cols-2 gap-2">
+              {info.sopDocuments.map((doc) => (
+                <div
+                  key={doc}
+                  className="flex items-center gap-2 text-xs font-medium text-[#1F352C] bg-[#FAFDFB] px-3 py-2 rounded-xl border border-[#DCE8E1]"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#064E3B] shrink-0" />
+                  <span>{doc}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Jaminan / Agunan Kredit (khusus produk kredit) */}
+          {info.collateralRequirement && (
+            <div className="p-4 rounded-2xl bg-[#FDF7E8] border border-[#EBDAB0] space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#9A7127]">
+                <ShieldAlert className="w-4 h-4 text-[#9A7127]" />
+                Ketentuan Jaminan & Barang Penjamin (SOP Kredit)
+              </div>
+              <p className="text-xs text-[#4D3B18] leading-relaxed">{info.collateralRequirement}</p>
+            </div>
+          )}
 
           {/* Persyaratan */}
           <div className="space-y-2.5">

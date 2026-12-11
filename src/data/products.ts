@@ -126,6 +126,8 @@ export interface SolviaProductInfo {
   purposeDetail: string;
   capitalCustomerOrigin: string;
   capitalBankOrigin: string;
+  sopDocuments: string[];
+  collateralRequirement?: string;
   requirements: string[];
   terms: string[];
 }
@@ -133,6 +135,13 @@ export interface SolviaProductInfo {
 export const SAVINGS_MIN_INITIAL_DEPOSIT = 100000;
 export const GIRO_MIN_INITIAL_DEPOSIT = 5000000;
 export const DEPOSIT_MIN_INITIAL_DEPOSIT = 1000000;
+
+export const LOAN_COLLATERAL_TYPES = [
+  'BPKB Kendaraan (Mobil / Motor)',
+  'Sertifikat Tanah / Bangunan (SHM / SHGB)',
+  'Bilyet Deposito / Logam Mulia (Emas)',
+  'SK Pegawai Tetap & Surat Penjaminan',
+] as const;
 
 export const PRODUCT_CATALOG_INFO: Record<SolviaProductId, SolviaProductInfo> = {
   tabungan: {
@@ -149,15 +158,21 @@ export const PRODUCT_CATALOG_INFO: Record<SolviaProductId, SolviaProductInfo> = 
       'Modal awal dan setoran rutin nasabah berasal dari pemindahbukuan saldo Rekening Utama Solvia (misalnya dari gaji, honorarium, hasil usaha, atau dana sisihan bulanan nasabah).',
     capitalBankOrigin:
       'Imbal hasil bunga (4,50%–5,25% p.a.) yang diberikan Bank Solvia berasal dari pendapatan penyaluran kredit produktif/konsumtif, penempatan pada instrumen surat berharga negara/Bank Indonesia, serta pendapatan jasa layanan transaksi (fee-based income).',
+    sopDocuments: [
+      'Foto / Scan e-KTP Asli (NIK 16 digit)',
+      'Slip Gaji / Surat Keterangan Penghasilan',
+      'NPWP (opsional / wajib jika saldo > Rp 7,5 Jt)',
+      'Kartu Keluarga (KK) untuk tabungan keluarga',
+    ],
     requirements: [
-      'Warga Negara Indonesia berusia minimal 17 tahun dengan e-KTP (NIK 16 digit) valid.',
-      'Sudah memiliki Rekening Utama Solvia berstatus e-KYC Terverifikasi.',
-      'Menentukan nama tujuan tabungan, kategori, dan target nominal minimal Rp 500.000.',
-      'Menyediakan setoran awal minimal Rp 100.000 dari saldo Rekening Utama.',
+      'Warga Negara Indonesia berusia minimal 17 tahun dengan e-KTP asli yang masih berlaku (NIK 16 digit) serta verifikasi e-KYC aktif.',
+      'Melampirkan foto/scan e-KTP dan Slip Gaji atau bukti penghasilan/surat keterangan usaha sesuai SOP KYC & APU-PPT bank.',
+      'Melampirkan NPWP (wajib bila penghasilan di atas PTKP atau untuk pelaporan pajak bunga simpanan).',
+      'Menentukan nama tujuan tabungan, kategori, target nominal minimal Rp 500.000, dan setoran awal minimal Rp 100.000 dari Rekening Utama.',
     ],
     terms: [
       'Bebas biaya administrasi bulanan (Rp 0/bulan) dan bebas biaya pembukaan kantong.',
-      'Suku bunga tabungan target sebesar 4,50% hingga 5,25% p.a. dihitung dari saldo harian.',
+      'Suku bunga tabungan target sebesar 4,50% hingga 5,25% p.a. dihitung dari saldo harian; pajak bunga (PPh 20%) berlaku sesuai ketentuan perpajakan RI.',
       'Setoran tambahan dapat dilakukan kapan saja tanpa jadwal mengikat dan tanpa penalti.',
       'Simpanan nasabah dikelola sesuai prinsip kehati-hatian perbankan dan ketentuan penjaminan simpanan (LPS).',
     ],
@@ -176,17 +191,23 @@ export const PRODUCT_CATALOG_INFO: Record<SolviaProductId, SolviaProductInfo> = 
       'Modal awal rekening giro berasal dari modal kerja perusahaan, setoran pemilik usaha/pemegang saham, atau pemindahbukuan omzet/pendapatan usaha yang masuk melalui Rekening Utama.',
     capitalBankOrigin:
       'Jasa giro 2,25% p.a. dan fasilitas operasional bilyet giro digital dibiayai Bank Solvia dari pengelolaan likuiditas dana giro, pembiayaan modal kerja korporasi, serta biaya layanan transaksi komersial.',
+    sopDocuments: [
+      'Foto / Scan e-KTP Direktur & Pengurus Berwenang',
+      'NPWP Pribadi Pengurus & NPWP Badan Usaha',
+      'Akta Pendirian/Perubahan, SK Kemenkumham & NIB/SIUP',
+      'Slip Gaji Pengurus / Laporan Keuangan & Rekening Koran 3 Bln',
+    ],
     requirements: [
-      'Memiliki Rekening Utama Solvia yang sudah terverifikasi.',
-      'Mencantumkan nama badan usaha/perusahaan (CV, PT, Firma, atau UMKM terdaftar) pada formulir pengajuan.',
-      'Menyediakan setoran awal Giro minimal Rp 5.000.000 dari saldo Rekening Utama.',
-      'Melengkapi data verifikasi badan usaha pada Google Form Giro Solvia.',
+      'Melampirkan e-KTP asli Direktur/Pemilik Usaha & pengurus berwenang serta memiliki Rekening Utama Solvia terverifikasi.',
+      'Melampirkan NPWP Pribadi pengurus, NPWP Badan Usaha, Akta Pendirian/Perubahan beserta SK Kemenkumham, dan NIB/SIUP/SKDU.',
+      'Melampirkan Slip Gaji pengurus atau Laporan Keuangan & Rekening Koran 3 bulan terakhir untuk verifikasi omzet usaha.',
+      'Tidak tercatat dalam Daftar Hitam Nasional (DHN) Bank Indonesia dan menyediakan setoran awal minimal Rp 5.000.000.',
     ],
     terms: [
-      'Mendapatkan 25 lembar fasilitas Bilyet Giro / Cek digital gratis saat rekening aktif.',
-      'Jasa giro sebesar 2,25% p.a. dihitung berdasarkan saldo rata-rata harian.',
+      'Mendapatkan 25 lembar fasilitas Bilyet Giro / Cek digital gratis setelah verifikasi dokumen legalitas & pengecekan DHN BI selesai.',
+      'Jasa giro sebesar 2,25% p.a. dihitung berdasarkan saldo rata-rata harian dan dikenakan PPh final sesuai ketentuan pajak.',
       'Pemindahbukuan antara Rekening Giro dan Rekening Utama Solvia bebas biaya admin (Rp 0).',
-      'Penarikan menggunakan bilyet giro tunduk pada ketersediaan saldo dan ketentuan kliring Bank Indonesia.',
+      'Penarikan cek/bilyet giro wajib didukung kecukupan saldo; penerbitan bilyet giro kosong berulang berisiko pembekuan rekening & pencatatan DHN BI.',
     ],
   },
   deposito: {
@@ -203,44 +224,58 @@ export const PRODUCT_CATALOG_INFO: Record<SolviaProductId, SolviaProductInfo> = 
       'Modal penempatan deposito berasal dari dana menganggur nasabah di Rekening Utama—seperti akumulasi tabungan, bonus tahunan, hasil penjualan aset, atau cadangan laba usaha.',
     capitalBankOrigin:
       'Bunga deposito tetap (3,5%–5,0% p.a.) dibayarkan dari hasil pengelolaan dana jangka menengah/panjang Bank Solvia melalui penyaluran kredit berjangka dan investasi pada obligasi pemerintah maupun instrumen pasar uang.',
+    sopDocuments: [
+      'Foto / Scan e-KTP Asli (Paspor/KITAS untuk WNA)',
+      'NPWP (untuk pelaporan PPh Final bunga 20%)',
+      'Slip Gaji / Bukti Sumber Dana (SOP APU-PPT)',
+      'Pemilihan Tenor & Instruksi Jatuh Tempo (ARO / Non-ARO)',
+    ],
     requirements: [
-      'Nasabah aktif Solvia dengan status identitas e-KYC Terverifikasi.',
-      'Menempatkan pokok setoran awal minimal Rp 1.000.000 dari Rekening Utama.',
-      'Memilih pilihan tenor penempatan yang tersedia: 1, 3, 6, atau 12 bulan.',
+      'Nasabah aktif Solvia dengan e-KTP asli yang masih berlaku dan status identitas e-KYC Terverifikasi.',
+      'Melampirkan NPWP serta Slip Gaji atau bukti/pernyataan sumber dana penempatan sesuai ketentuan SOP KYC & APU-PPT bank.',
+      'Menempatkan pokok setoran awal minimal Rp 1.000.000 dari Rekening Utama dan memilih tenor (1, 3, 6, atau 12 bulan) serta instruksi jatuh tempo.',
       'Mengisi formulir pendaftaran Deposito Solvia yang terbuka saat pengajuan.',
     ],
     terms: [
       'Suku bunga tetap sesuai tenor: 1 bln (3,5% p.a.), 3 bln (4,0% p.a.), 6 bln (4,5% p.a.), dan 12 bln (5,0% p.a.).',
-      'Pokok dan estimasi bunga dihitung otomatis hingga tanggal jatuh tempo penempatan.',
-      'Pencairan sebelum tanggal jatuh tempo (break) dapat menghilangkan bunga berjalan sesuai kebijakan bank.',
-      'Pajak atas bunga deposito mengikuti ketentuan perpajakan yang berlaku di Indonesia.',
+      'Bunga deposito untuk penempatan di atas Rp 7.500.000 dikenakan PPh Final sebesar 20% sesuai peraturan perpajakan Indonesia.',
+      'Pencairan sebelum tanggal jatuh tempo (early break) dapat menghilangkan bunga berjalan dan dikenakan ketentuan penalti bank.',
+      'Bilyet Deposito elektronik aktif setelah verifikasi sumber dana dan penempatan pokok dinyatakan efektif.',
     ],
   },
   pinjaman: {
     id: 'pinjaman',
-    title: 'Pinjaman & KTA Solvia',
+    title: 'Kredit & Pembiayaan Berjaminan Solvia',
     badge: 'Bunga Tetap 9,6% p.a.',
-    initialDepositLabel: 'Tanpa Setoran Awal (Rp 0)',
+    initialDepositLabel: 'Wajib Agunan (LTV maks. 80%)',
     minInitialDeposit: 0,
     purposeSummary:
-      'Memenuhi kebutuhan pembiayaan produktif (modal usaha/ekspansi) maupun konsumtif terencana (pendidikan, renovasi, kesehatan) dengan cicilan tetap.',
+      'Memenuhi kebutuhan pembiayaan produktif (modal usaha/ekspansi) maupun konsumtif terencana (pendidikan, renovasi, multiguna) dengan jaminan aset dan cicilan tetap.',
     purposeDetail:
-      'Pinjaman & KTA Solvia memberikan akses dana tunai cepat mulai Rp 5 Juta hingga Rp 150 Juta langsung ke Rekening Utama dengan perhitungan angsuran tetap per bulan (flat) yang transparan tanpa biaya tersembunyi.',
+      'Kredit Solvia memberikan akses pembiayaan Rp 5 Juta hingga Rp 150 Juta langsung ke Rekening Utama setelah kelengkapan dokumen identitas, bukti penghasilan, serta verifikasi foto barang jaminan/penjamin dinyatakan layak sesuai SOP analisis kredit (5C).',
     capitalCustomerOrigin:
-      'Nasabah tidak perlu menyetor modal/setoran awal untuk mengajukan pinjaman. Pelunasan angsuran bulanan nantinya bersumber dari arus kas rutin nasabah (gaji, pendapatan profesional, atau omzet usaha).',
+      'Nasabah tidak menyetor uang tunai di awal, namun wajib menyerahkan jaminan/agunan bernilai ekonomis (minimal 120% dari plafon kredit) beserta dokumen kepemilikan. Pelunasan angsuran bersumber dari gaji atau arus kas usaha nasabah.',
     capitalBankOrigin:
-      'Modal pinjaman yang dicairkan oleh Bank Solvia berasal dari penghimpunan Dana Pihak Ketiga (DPK—yaitu dana simpanan Tabungan, Giro, dan Deposito nasabah), Modal Inti Bank Solvia (modal disetor pemegang saham & laba ditahan), serta pendanaan pasar keuangan yang dijaga sesuai rasio kecukupan modal (CAR).',
+      'Modal kredit yang dicairkan oleh Bank Solvia berasal dari penghimpunan Dana Pihak Ketiga (DPK—simpanan Tabungan, Giro, dan Deposito nasabah), Modal Inti Bank Solvia, serta pendanaan pasar keuangan yang dijaga sesuai rasio kecukupan modal (CAR).',
+    sopDocuments: [
+      'Foto e-KTP Pemohon & Penjamin (bila agunan milik keluarga)',
+      'Slip Gaji 3 Bln Terakhir / Laporan Keuangan Usaha',
+      'Foto Fisik Barang Jaminan (Kendaraan / Properti / Emas)',
+      'Foto Dokumen Kepemilikan Agunan (BPKB / SHM / Bilyet / SK)',
+    ],
+    collateralRequirement:
+      'Pencairan kredit wajib disertai agunan atau barang penjamin (BPKB kendaraan, SHM/SHGB properti, Bilyet Deposito/Emas, atau SK Pegawai Tetap) beserta lampiran foto fisik barang & foto dokumen kepemilikan dengan nilai taksasi minimal 120% dari plafon pengajuan.',
     requirements: [
-      'Warga Negara Indonesia berusia 21–55 tahun dengan e-KTP dan akun Solvia terverifikasi.',
-      'Memiliki sumber penghasilan atau arus kas usaha tetap untuk memenuhi kewajiban cicilan.',
-      'Memilih jenis fasilitas kredit (KTA Eksekutif, Kredit Modal Usaha, atau Pembiayaan Multiguna), plafon Rp 5 Jt–Rp 150 Jt, dan tenor 3–36 bulan.',
-      'Tidak memerlukan setoran awal maupun agunan fisik untuk fasilitas KTA.',
+      'Warga Negara Indonesia berusia 21–55 tahun dengan foto e-KTP, NPWP (plafon > Rp 50 Jt), dan lolos pengecekan riwayat kredit (SLIK OJK).',
+      'Melampirkan Slip Gaji 3 bulan terakhir (karyawan) atau rekening koran/laporan usaha 3 bulan terakhir (pengusaha) dengan rasio cicilan sehat (maks. 40% penghasilan).',
+      'Menyerahkan jaminan/barang penjamin (BPKB Kendaraan, SHM/SHGB Properti, Bilyet Deposito/Emas, atau SK Pegawai Tetap) dengan nilai taksasi minimal 120% dari plafon.',
+      'Wajib mengunggah lampiran foto fisik barang jaminan serta foto dokumen kepemilikan jaminan dan identitas penjamin sebelum kredit dapat dicairkan.',
     ],
     terms: [
-      'Suku bunga tetap 9,6% p.a. (setara 0,8% per bulan) selama masa tenor.',
-      'Dana pinjaman yang disetujui langsung cair 100% ke saldo Rekening Utama Solvia.',
-      'Pembayaran cicilan dilakukan setiap bulan dari saldo Rekening Utama dan berhak mendapat +25 Solvia Poin.',
-      'Keterlambatan pembayaran dapat memengaruhi riwayat skor kredit dan dikenakan denda sesuai perjanjian kredit.',
+      'Suku bunga tetap 9,6% p.a. (setara 0,8% per bulan) selama masa tenor 3 hingga 36 bulan.',
+      'Dana kredit baru dapat cair ke Rekening Utama setelah verifikasi dokumen SOP (e-KTP, Slip Gaji) serta lampiran foto & nilai taksasi barang jaminan disetujui.',
+      'Barang jaminan dilakukan pengikatan agunan sesuai ketentuan hukum perbankan hingga seluruh kewajiban kredit dinyatakan lunas.',
+      'Pembayaran cicilan dilakukan setiap bulan dari saldo Rekening Utama (+25 Solvia Poin); keterlambatan dikenakan denda sesuai perjanjian kredit.',
     ],
   },
   kartu: {
@@ -257,10 +292,15 @@ export const PRODUCT_CATALOG_INFO: Record<SolviaProductId, SolviaProductInfo> = 
       'Sumber dana setiap transaksi Kartu Debit dan QRIS berasal langsung dari saldo tersedia di Rekening Utama nasabah (yang diisi lewat setoran awal pembukaan rekening atau transfer masuk).',
     capitalBankOrigin:
       'Infrastruktur kartu dan pemrosesan jaringan QRIS dibiayai oleh Bank Solvia dari modal teknologi perbankan serta pendapatan merchant discount rate (MDR) dan ekosistem transaksi ritel.',
+    sopDocuments: [
+      'e-KTP Asli (Verifikasi e-KYC Rekening Utama)',
+      'Setoran Awal Pembukaan Rekening Min. Rp 1.000.000',
+      'Aktivasi PIN Transaksi 6 Digit',
+    ],
     requirements: [
-      'Rekening Utama Solvia berstatus aktif dan e-KYC Terverifikasi.',
+      'Rekening Utama Solvia berstatus aktif dan e-KYC Terverifikasi menggunakan e-KTP (NIK 16 digit).',
       'Pembukaan rekening baru memilih setoran awal simulasi (mulai Rp 1.000.000).',
-      'Transaksi QRIS minimal Rp 1.000 dan memerlukan otorisasi PIN 6 digit.',
+      'Transaksi QRIS minimal Rp 1.000 dan memerlukan otorisasi PIN transaksi 6 digit.',
     ],
     terms: [
       'Bebas biaya administrasi kartu bulanan dan bebas biaya pembayaran QRIS (Rp 0).',
@@ -282,6 +322,11 @@ export const PRODUCT_CATALOG_INFO: Record<SolviaProductId, SolviaProductInfo> = 
       'Dana yang ditransfer beserta biaya administrasi (jika berlaku) didebet langsung dari saldo tersedia pada Rekening Utama pengirim.',
     capitalBankOrigin:
       'Konektivitas ke sistem BI-FAST, SKNBI, dan BI-RTGS dioperasikan Bank Solvia menggunakan modal infrastruktur perbankan digital; biaya admin untuk transfer antarbank > Rp 500.000 digunakan untuk menutup biaya kliring dan setelmen antarbank di Bank Indonesia.',
+    sopDocuments: [
+      'Rekening Utama Solvia Aktif & e-KYC Terverifikasi',
+      'Data Bank & Nomor Rekening Penerima Valid',
+      'Otorisasi PIN Transaksi 6 Digit',
+    ],
     requirements: [
       'Rekening pengirim aktif, tidak dibekukan, dan saldo mencukupi untuk nominal + biaya admin.',
       'Mengisi bank tujuan, nomor rekening tujuan, dan nama penerima dengan benar.',
