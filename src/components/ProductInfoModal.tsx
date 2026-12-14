@@ -231,7 +231,7 @@ export const TransferMethodsModal: React.FC<TransferMethodsModalProps> = ({ open
                 Perbandingan BI FAST, SKN & RTGS
               </h3>
               <p className="text-xs text-white/80 mt-0.5">
-                Gratis biaya admin s.d. Rp 500.000 & sesama Bank Solvia. Biaya admin berlaku di atas Rp 500.000.
+                Sesama Bank Solvia gratis s.d. Rp 500.000, lalu Rp 5.000 tiap kelipatan Rp 500.000. Antarbank dikenakan biaya metode + kelipatan Rp 500.000.
               </p>
             </div>
           </div>
@@ -260,7 +260,7 @@ export const TransferMethodsModal: React.FC<TransferMethodsModalProps> = ({ open
                 </div>
                 <div className="text-right">
                   <p className="text-[10px] text-[#52685F] uppercase font-semibold">
-                    Biaya Admin (&gt; Rp 500rb)
+                    Biaya Dasar Antarbank
                   </p>
                   <p className="text-sm font-bold text-[#064E3B] tabular-nums">
                     {formatIDR(method.feeAboveThreshold)}

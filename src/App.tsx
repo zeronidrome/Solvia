@@ -7,7 +7,7 @@ import { ToastContainer } from './components/ToastContainer';
 import { ReceiptModal } from './components/ReceiptModal';
 import { DashboardView } from './views/DashboardView';
 import { TransferView } from './views/TransferView';
-import { BillsView } from './views/BillsView';
+import { BillsView, type BillsSubTab } from './views/BillsView';
 import { ProductsView } from './views/ProductsView';
 import { HistoryView } from './views/HistoryView';
 import { PlayRewardsView } from './views/PlayRewardsView';
@@ -16,7 +16,15 @@ import { SettingsView } from './views/SettingsView';
 const SolviaAppContent: React.FC = () => {
   const { state } = useSolvia();
   const [activeTab, setActiveTab] = useState<NavSection>('dashboard');
+  const [billsSubTab, setBillsSubTab] = useState<BillsSubTab>('pulsa');
   const [selectedReceipt, setSelectedReceipt] = useState<BankTransaction | null>(null);
+
+  const handleNavigate = (tab: NavSection, subTab?: BillsSubTab) => {
+    setActiveTab(tab);
+    if (tab === 'bills' && subTab) {
+      setBillsSubTab(subTab);
+    }
+  };
 
   if (!state.isAuthenticated) {
     return (
@@ -30,15 +38,21 @@ const SolviaAppContent: React.FC = () => {
   return (
     <>
       <ToastContainer />
-      <AppShell activeTab={activeTab} onSelectTab={setActiveTab}>
+      <AppShell activeTab={activeTab} onSelectTab={handleNavigate}>
         {activeTab === 'dashboard' && (
           <DashboardView
-            onNavigate={setActiveTab}
+            onNavigate={handleNavigate}
             onSelectTransaction={setSelectedReceipt}
           />
         )}
         {activeTab === 'transfer' && <TransferView onReceipt={setSelectedReceipt} />}
-        {activeTab === 'bills' && <BillsView onReceipt={setSelectedReceipt} />}
+        {activeTab === 'bills' && (
+          <BillsView
+            activeSubTab={billsSubTab}
+            onSubTabChange={setBillsSubTab}
+            onReceipt={setSelectedReceipt}
+          />
+        )}
         {activeTab === 'products' && <ProductsView />}
         {activeTab === 'history' && <HistoryView onSelectTransaction={setSelectedReceipt} />}
         {activeTab === 'play' && <PlayRewardsView />}

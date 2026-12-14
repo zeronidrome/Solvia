@@ -96,7 +96,7 @@ export const PLN_TOKENS = [
 ];
 
 export const BANK_LIST = [
-  'Bank Solvia (Bebas Biaya)',
+  'Bank Solvia',
   'Bank BCA',
   'Bank Mandiri',
   'Bank BNI',
@@ -105,6 +105,50 @@ export const BANK_LIST = [
   'Bank Syariah Indonesia (BSI)',
   'Bank Permata',
 ];
+
+export const UNIVERSITY_LIST = [
+  { id: 'unsri', name: 'Universitas Sriwijaya (UNSRI)', city: 'Palembang & Indralaya', defaultFaculty: 'Fakultas Ilmu Komputer', baseUkt: 4500000 },
+  { id: 'ui', name: 'Universitas Indonesia (UI)', city: 'Depok', defaultFaculty: 'Fakultas Ekonomi & Bisnis', baseUkt: 7500000 },
+  { id: 'itb', name: 'Institut Teknologi Bandung (ITB)', city: 'Bandung', defaultFaculty: 'STEI / Informatika', baseUkt: 9500000 },
+  { id: 'ugm', name: 'Universitas Gadjah Mada (UGM)', city: 'Yogyakarta', defaultFaculty: 'Fakultas Teknik', baseUkt: 6800000 },
+  { id: 'its', name: 'Institut Teknologi Sepuluh Nopember (ITS)', city: 'Surabaya', defaultFaculty: 'FTEIC', baseUkt: 6500000 },
+  { id: 'unair', name: 'Universitas Airlangga (UNAIR)', city: 'Surabaya', defaultFaculty: 'Fakultas Hukum', baseUkt: 6000000 },
+  { id: 'undip', name: 'Universitas Diponegoro (UNDIP)', city: 'Semarang', defaultFaculty: 'Fakultas Ekonomika & Bisnis', baseUkt: 5500000 },
+  { id: 'ub', name: 'Universitas Brawijaya (UB)', city: 'Malang', defaultFaculty: 'Fakultas Ilmu Administrasi', baseUkt: 5200000 },
+  { id: 'unpad', name: 'Universitas Padjadjaran (UNPAD)', city: 'Bandung', defaultFaculty: 'Fakultas Ilmu Komunikasi', baseUkt: 5800000 },
+  { id: 'polsri', name: 'Politeknik Negeri Sriwijaya (POLSRI)', city: 'Palembang', defaultFaculty: 'Teknik Komputer', baseUkt: 3500000 },
+] as const;
+
+export const EWALLET_PROVIDERS = [
+  { id: 'gopay', name: 'GoPay', color: '#00AED6', adminFee: 1000, hint: '08xxxxxxxxxx' },
+  { id: 'ovo', name: 'OVO', color: '#4C3494', adminFee: 1500, hint: '08xxxxxxxxxx' },
+  { id: 'dana', name: 'DANA', color: '#118EEA', adminFee: 1000, hint: '08xxxxxxxxxx' },
+  { id: 'shopeepay', name: 'ShopeePay', color: '#EE4D2D', adminFee: 1000, hint: '08xxxxxxxxxx' },
+  { id: 'linkaja', name: 'LinkAja', color: '#E1251B', adminFee: 1000, hint: '08xxxxxxxxxx' },
+] as const;
+
+export const EWALLET_NOMINALS = [20000, 50000, 100000, 200000, 500000, 1000000] as const;
+
+export const BPJS_SERVICES = [
+  {
+    id: 'kesehatan',
+    name: 'BPJS Kesehatan',
+    subtitle: 'Iuran Peserta Mandiri / Keluarga',
+    monthlyBaseFee: 150000,
+    adminFee: 2500,
+    sampleHint: '0001489201123',
+  },
+  {
+    id: 'ketenagakerjaan',
+    name: 'BPJS Ketenagakerjaan',
+    subtitle: 'Program BPU (JHT, JKK & JKM)',
+    monthlyBaseFee: 116800,
+    adminFee: 2500,
+    sampleHint: '3275011408950003',
+  },
+] as const;
+
+export const BPJS_MONTH_OPTIONS = [1, 2, 3, 6, 12] as const;
 
 export function createInitialDemoState(): SolviaAppState {
   const now = Date.now();
@@ -140,17 +184,19 @@ export function createInitialDemoState(): SolviaAppState {
       {
         id: 'sav-1',
         name: 'Dana Darurat Keluarga',
-        category: 'Proteksi',
+        segment: 'pekerja',
+        category: 'Proteksi / Dana Darurat',
         targetAmount: 100000000,
         currentAmount: 62500000,
-        interestRate: 4.75,
+        interestRate: 5.0,
         dueDate: '2027-06-30',
         sopDocuments: ['e-KTP Terverifikasi', 'Slip Gaji / Bukti Penghasilan'],
       },
       {
         id: 'sav-2',
         name: 'Investasi Emas & Properti',
-        category: 'Aset Jangka Panjang',
+        segment: 'pekerja',
+        category: 'Investasi',
         targetAmount: 250000000,
         currentAmount: 118400000,
         interestRate: 5.25,
@@ -159,11 +205,25 @@ export function createInitialDemoState(): SolviaAppState {
       {
         id: 'sav-3',
         name: 'Liburan Musim Gugur Kyoto',
+        segment: 'pekerja',
         category: 'Perjalanan',
         targetAmount: 45000000,
         currentAmount: 31200000,
         interestRate: 4.5,
         dueDate: '2027-10-15',
+      },
+      {
+        id: 'sav-4',
+        name: 'Dana Persiapan UKT & Laptop Kuliah',
+        segment: 'pelajar',
+        category: 'Dana UKT / SPP',
+        targetAmount: 12000000,
+        currentAmount: 4850000,
+        interestRate: 4.25,
+        dueDate: '2027-08-15',
+        institutionName: 'Universitas Sriwijaya (UNSRI)',
+        studentOrEmployeeId: '09021182328014',
+        sopDocuments: ['Kartu Tanda Mahasiswa (KTM)', 'Kartu Keluarga / Persetujuan Orang Tua'],
       },
     ],
     giroAccounts: [
@@ -196,7 +256,7 @@ export function createInitialDemoState(): SolviaAppState {
         nextDueDate: '2026-12-05',
         status: 'Aktif',
         collateral: {
-          type: 'BPKB Kendaraan (Mobil / Motor)',
+          type: 'BPKB Kendaraan Pribadi (Mobil / Motor)',
           description: 'Toyota Yaris G AT 2021 • BG 1492 RL',
           estimatedValue: 165000000,
           guarantorName: 'Mas Anis',
@@ -212,7 +272,7 @@ export function createInitialDemoState(): SolviaAppState {
       {
         id: 'rec-1',
         name: 'Clarissa the Third',
-        bankName: 'Bank Solvia (Bebas Biaya)',
+        bankName: 'Bank Solvia',
         accountNumber: '8801-3318-9902',
         initials: 'CT',
       },
@@ -331,7 +391,7 @@ export function createInitialDemoState(): SolviaAppState {
         status: 'Berhasil',
         metadata: {
           recipientAccount: '8801-3318-9902',
-          recipientBank: 'Bank Solvia (Bebas Biaya)',
+          recipientBank: 'Bank Solvia',
           note: 'Reimburse kebutuhan studio',
         },
       },

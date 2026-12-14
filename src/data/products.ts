@@ -10,6 +10,8 @@ export const DEPOSIT_TERMS = [
 export type DepositTermMonths = (typeof DEPOSIT_TERMS)[number]['months'];
 
 export const TRANSFER_ADMIN_FEE_THRESHOLD = 500000;
+export const TRANSFER_STEP_ADMIN_FEE = 5000;
+export const TRANSFER_STEP_AMOUNT = 500000;
 
 export interface TransferMethodInfo {
   id: TransferMethod;
@@ -43,11 +45,11 @@ export const TRANSFER_METHODS: TransferMethodInfo[] = [
       'Memiliki rekening Solvia aktif dengan status e-KYC terverifikasi.',
       'Bank tujuan merupakan peserta layanan BI-FAST.',
       'Minimal transfer Rp 10.000 dan maksimal Rp 250.000.000 per transaksi.',
-      'Saldo mencukupi untuk nominal transfer ditambah biaya admin (jika di atas Rp 500.000).',
+      'Saldo mencukupi untuk nominal transfer ditambah biaya admin yang berlaku.',
     ],
     terms: [
-      'Gratis biaya admin (Rp 0) untuk transfer sesama Bank Solvia dan transfer antarbank hingga Rp 500.000.',
-      'Transfer antarbank di atas Rp 500.000 dikenakan biaya admin Rp 2.500 per transaksi.',
+      'Transfer antarbank tidak gratis: biaya dasar BI-FAST Rp 2.500 per transaksi, ditambah Rp 5.000 setiap kelipatan Rp 500.000 di atas Rp 500.000.',
+      'Transfer sesama Bank Solvia gratis hingga Rp 500.000; di atas Rp 500.000 dikenakan Rp 5.000 dan bertambah Rp 5.000 tiap kelipatan Rp 500.000.',
       'Beroperasi 24/7 termasuk hari libur nasional dengan konfirmasi PIN transaksi 6 digit.',
     ],
   },
@@ -69,8 +71,8 @@ export const TRANSFER_METHODS: TransferMethodInfo[] = [
       'Nominal transfer mulai Rp 10.000 hingga batas maksimal Rp 1.000.000.000 per transaksi.',
     ],
     terms: [
-      'Gratis biaya admin (Rp 0) untuk sesama Bank Solvia dan transfer antarbank s.d. Rp 500.000.',
-      'Transfer antarbank di atas Rp 500.000 dikenakan biaya admin Rp 2.900 per transaksi.',
+      'Transfer antarbank via SKN dikenakan biaya dasar Rp 2.900, ditambah Rp 5.000 setiap kelipatan Rp 500.000 di atas Rp 500.000.',
+      'Transfer sesama Bank Solvia gratis hingga Rp 500.000; di atas Rp 500.000 dikenakan Rp 5.000 dan bertambah Rp 5.000 tiap kelipatan Rp 500.000.',
       'Transaksi yang dikirim di luar jam operasional kliring BI akan diproses pada siklus kliring hari kerja berikutnya.',
     ],
   },
@@ -92,8 +94,8 @@ export const TRANSFER_METHODS: TransferMethodInfo[] = [
       'Diperuntukkan untuk transaksi antarbank bernilai besar (umumnya > Rp 100 Juta, simulasi mendukung mulai Rp 10.000 hingga Rp 5 Miliar).',
     ],
     terms: [
-      'Gratis biaya admin (Rp 0) untuk sesama Bank Solvia dan transfer antarbank s.d. Rp 500.000.',
-      'Transfer antarbank di atas Rp 500.000 dikenakan biaya admin Rp 25.000 per transaksi.',
+      'Transfer antarbank via RTGS dikenakan biaya dasar Rp 25.000, ditambah Rp 5.000 setiap kelipatan Rp 500.000 di atas Rp 500.000.',
+      'Transfer sesama Bank Solvia gratis hingga Rp 500.000; di atas Rp 500.000 dikenakan Rp 5.000 dan bertambah Rp 5.000 tiap kelipatan Rp 500.000.',
       'Dana masuk seketika saat jam operasional sistem BI-RTGS dan tidak dapat dibatalkan setelah terkonfirmasi.',
     ],
   },
@@ -103,15 +105,25 @@ export function getTransferMethodInfo(method: TransferMethod): TransferMethodInf
   return TRANSFER_METHODS.find((item) => item.id === method) ?? TRANSFER_METHODS[0];
 }
 
+export function getTransferAdminTierCount(amount: number): number {
+  if (amount <= TRANSFER_ADMIN_FEE_THRESHOLD) return 0;
+  return Math.ceil((amount - TRANSFER_ADMIN_FEE_THRESHOLD) / TRANSFER_STEP_AMOUNT);
+}
+
 export function calculateTransferAdminFee(
   method: TransferMethod,
   amount: number,
   isInternal: boolean
 ): number {
-  if (isInternal || amount <= TRANSFER_ADMIN_FEE_THRESHOLD) {
-    return 0;
+  if (amount <= 0) return 0;
+  const tierCount = getTransferAdminTierCount(amount);
+  const tieredStepFee = tierCount * TRANSFER_STEP_ADMIN_FEE;
+
+  if (isInternal) {
+    return tieredStepFee;
   }
-  return getTransferMethodInfo(method).feeAboveThreshold;
+
+  return getTransferMethodInfo(method).feeAboveThreshold + tieredStepFee;
 }
 
 export type SolviaProductId = 'tabungan' | 'giro' | 'deposito' | 'pinjaman' | 'kartu' | 'transfer';
@@ -133,46 +145,106 @@ export interface SolviaProductInfo {
 }
 
 export const SAVINGS_MIN_INITIAL_DEPOSIT = 100000;
+export const STUDENT_SAVINGS_MIN_INITIAL_DEPOSIT = 20000;
 export const GIRO_MIN_INITIAL_DEPOSIT = 5000000;
 export const DEPOSIT_MIN_INITIAL_DEPOSIT = 1000000;
 
-export const LOAN_COLLATERAL_TYPES = [
-  'BPKB Kendaraan (Mobil / Motor)',
-  'Sertifikat Tanah / Bangunan (SHM / SHGB)',
-  'Bilyet Deposito / Logam Mulia (Emas)',
-  'SK Pegawai Tetap & Surat Penjaminan',
-] as const;
+export interface LoanProductConfig {
+  name: string;
+  minAmount: number;
+  maxAmount: number;
+  stepAmount: number;
+  annualRate: number;
+  badge: string;
+  description: string;
+  collateralTypes: readonly string[];
+  collateralHint: string;
+}
+
+export const LOAN_PRODUCTS: LoanProductConfig[] = [
+  {
+    name: 'Kredit Modal Usaha Solvia',
+    minAmount: 10000000,
+    maxAmount: 300000000,
+    stepAmount: 5000000,
+    annualRate: 9.6,
+    badge: 'Maks. Rp 300 Juta',
+    description: 'Pembiayaan ekspansi bisnis, stok dagang, dan modal kerja dengan jaminan aset usaha.',
+    collateralTypes: [
+      'Sertifikat Ruko / Gudang / Tempat Usaha (SHM / SHGB)',
+      'BPKB Armada Niaga (Truk / Pick-up / Mobil Operasional)',
+      'Mesin Produksi & Aset Inventaris Usaha Bersertifikat',
+    ],
+    collateralHint: 'Contoh: Ruko 2 Lantai Jl. Sudirman Palembang • SHM No. 4182',
+  },
+  {
+    name: 'Kredit Multiguna Berjaminan Solvia',
+    minAmount: 5000000,
+    maxAmount: 180000000,
+    stepAmount: 5000000,
+    annualRate: 9.6,
+    badge: 'Maks. Rp 180 Juta',
+    description: 'Pembiayaan fleksibel di antara modal usaha dan konsumtif untuk renovasi, pendidikan, atau aset keluarga.',
+    collateralTypes: [
+      'BPKB Kendaraan Pribadi (Mobil / Motor)',
+      'Sertifikat Rumah Tinggal (SHM / SHGB)',
+    ],
+    collateralHint: 'Contoh: Honda Civic RS 2022 • No. Pol BG 1234 XY',
+  },
+  {
+    name: 'Kredit Konsumtif Solvia',
+    minAmount: 5000000,
+    maxAmount: 60000000,
+    stepAmount: 5000000,
+    annualRate: 9.6,
+    badge: 'Maks. Rp 60 Juta',
+    description: 'Pembiayaan kebutuhan konsumtif pribadi skala ringan hingga menengah dengan agunan likuid.',
+    collateralTypes: [
+      'Logam Mulia / Emas Batangan Bersertifikat (Antam / UBS)',
+      'Bilyet Deposito / Tabungan Berjangka Solvia',
+      'Barang Elektronik / Gadget Bernilai Tinggi (Faktur Resmi)',
+    ],
+    collateralHint: 'Contoh: Emas Antam 50 Gram Bersertifikat CertiCard',
+  },
+];
+
+export function getLoanProductConfig(productName: string): LoanProductConfig {
+  return LOAN_PRODUCTS.find((item) => item.name === productName) ?? LOAN_PRODUCTS[1];
+}
+
+export const LOAN_COLLATERAL_TYPES = Array.from(
+  new Set(LOAN_PRODUCTS.flatMap((p) => p.collateralTypes))
+);
 
 export const PRODUCT_CATALOG_INFO: Record<SolviaProductId, SolviaProductInfo> = {
   tabungan: {
     id: 'tabungan',
-    title: 'Tabungan Solvia Prima (Target)',
+    title: 'Tabungan Solvia (Pekerja & Pelajar)',
     badge: 'Bunga s.d. 5,25% p.a.',
-    initialDepositLabel: 'Minimal Rp 100.000',
-    minInitialDeposit: SAVINGS_MIN_INITIAL_DEPOSIT,
+    initialDepositLabel: 'Pekerja Min. Rp 100rb • Pelajar Min. Rp 20rb',
+    minInitialDeposit: STUDENT_SAVINGS_MIN_INITIAL_DEPOSIT,
     purposeSummary:
-      'Menyisihkan dan menumbuhkan dana secara terencana per tujuan (dana darurat, pendidikan, liburan, maupun aset jangka panjang).',
+      'Menyisihkan dana terencana sesuai profil Anda: Tabungan Pekerja untuk dana darurat & investasi karyawan/pengusaha, serta Tabungan Pelajar untuk persiapan UKT, buku, dan uang saku.',
     purposeDetail:
-      'Tabungan Solvia Prima dirancang agar nasabah dapat memisahkan pos keuangan pribadi dari saldo transaksi harian, sehingga target finansial lebih disiplin tercapai sambil tetap menikmati imbal hasil bunga kompetitif setiap bulan.',
+      'Tabungan Solvia memisahkan dua segmen utama agar pekerja dan pelajar sama-sama disiplin menabung dari saldo utama dengan persyaratan SOP yang sesuai status masing-masing.',
     capitalCustomerOrigin:
-      'Modal awal dan setoran rutin nasabah berasal dari pemindahbukuan saldo Rekening Utama Solvia (misalnya dari gaji, honorarium, hasil usaha, atau dana sisihan bulanan nasabah).',
+      'Modal awal dan setoran rutin berasal dari pemindahbukuan Rekening Utama Solvia (dari gaji/hasil usaha untuk Pekerja, atau uang saku/beasiswa/kiriman orang tua untuk Pelajar).',
     capitalBankOrigin:
-      'Imbal hasil bunga (4,50%–5,25% p.a.) yang diberikan Bank Solvia berasal dari pendapatan penyaluran kredit produktif/konsumtif, penempatan pada instrumen surat berharga negara/Bank Indonesia, serta pendapatan jasa layanan transaksi (fee-based income).',
+      'Imbal hasil bunga (4,25%–5,25% p.a.) yang diberikan Bank Solvia berasal dari pendapatan penyaluran kredit berjaminan, surat berharga negara/BI, serta fee-based income.',
     sopDocuments: [
-      'Foto / Scan e-KTP Asli (NIK 16 digit)',
-      'Slip Gaji / Surat Keterangan Penghasilan',
-      'NPWP (opsional / wajib jika saldo > Rp 7,5 Jt)',
-      'Kartu Keluarga (KK) untuk tabungan keluarga',
+      'Pekerja: e-KTP (16 digit) & Slip Gaji / Bukti Penghasilan',
+      'Pelajar: Kartu Pelajar / KTM & NISN / NIM Aktif',
+      'Pelajar: Surat Persetujuan Orang Tua / Kartu Keluarga',
+      'NPWP (opsional untuk Pekerja / wajib jika saldo > Rp 7,5 Jt)',
     ],
     requirements: [
-      'Warga Negara Indonesia berusia minimal 17 tahun dengan e-KTP asli yang masih berlaku (NIK 16 digit) serta verifikasi e-KYC aktif.',
-      'Melampirkan foto/scan e-KTP dan Slip Gaji atau bukti penghasilan/surat keterangan usaha sesuai SOP KYC & APU-PPT bank.',
-      'Melampirkan NPWP (wajib bila penghasilan di atas PTKP atau untuk pelaporan pajak bunga simpanan).',
-      'Menentukan nama tujuan tabungan, kategori, target nominal minimal Rp 500.000, dan setoran awal minimal Rp 100.000 dari Rekening Utama.',
+      'Tabungan Pekerja: WNI usia ≥ 17 tahun dengan e-KTP asli, Slip Gaji/bukti penghasilan, target min. Rp 500.000, dan setoran awal min. Rp 100.000.',
+      'Tabungan Pelajar: Siswa/Mahasiswa aktif dengan Kartu Pelajar/KTM, NISN/NIM, surat persetujuan orang tua/KK, target min. Rp 100.000, dan setoran awal min. Rp 20.000.',
+      'Setoran awal didebet langsung dari saldo Rekening Utama Solvia tanpa biaya admin.',
     ],
     terms: [
-      'Bebas biaya administrasi bulanan (Rp 0/bulan) dan bebas biaya pembukaan kantong.',
-      'Suku bunga tabungan target sebesar 4,50% hingga 5,25% p.a. dihitung dari saldo harian; pajak bunga (PPh 20%) berlaku sesuai ketentuan perpajakan RI.',
+      'Bebas biaya administrasi bulanan (Rp 0/bulan) baik untuk Tabungan Pekerja maupun Tabungan Pelajar.',
+      'Suku bunga Tabungan Pekerja 5,00% p.a. (hingga 5,25% p.a.) dan Tabungan Pelajar 4,25% p.a. dihitung dari saldo harian.',
       'Setoran tambahan dapat dilakukan kapan saja tanpa jadwal mengikat dan tanpa penalti.',
       'Simpanan nasabah dikelola sesuai prinsip kehati-hatian perbankan dan ketentuan penjaminan simpanan (LPS).',
     ],
@@ -247,33 +319,33 @@ export const PRODUCT_CATALOG_INFO: Record<SolviaProductId, SolviaProductInfo> = 
     id: 'pinjaman',
     title: 'Kredit & Pembiayaan Berjaminan Solvia',
     badge: 'Bunga Tetap 9,6% p.a.',
-    initialDepositLabel: 'Wajib Agunan (LTV maks. 80%)',
+    initialDepositLabel: 'Plafon Rp 5 Jt – Rp 300 Jt (Wajib Agunan)',
     minInitialDeposit: 0,
     purposeSummary:
-      'Memenuhi kebutuhan pembiayaan produktif (modal usaha/ekspansi) maupun konsumtif terencana (pendidikan, renovasi, multiguna) dengan jaminan aset dan cicilan tetap.',
+      'Memenuhi kebutuhan pembiayaan berplafon terukur: Kredit Modal Usaha (maks. Rp 300 Jt), Kredit Multiguna (maks. Rp 180 Jt), dan Kredit Konsumtif (maks. Rp 60 Jt) dengan jaminan spesifik tiap produk.',
     purposeDetail:
-      'Kredit Solvia memberikan akses pembiayaan Rp 5 Juta hingga Rp 150 Juta langsung ke Rekening Utama setelah kelengkapan dokumen identitas, bukti penghasilan, serta verifikasi foto barang jaminan/penjamin dinyatakan layak sesuai SOP analisis kredit (5C).',
+      'Setiap fasilitas kredit Solvia memiliki plafon maksimal dan jenis jaminan berbeda sesuai tujuan pembiayaan: Modal Usaha menggunakan aset bisnis/ruko/armada niaga, Multiguna menggunakan BPKB kendaraan pribadi atau SHM rumah tinggal, dan Konsumtif menggunakan agunan likuid seperti emas, bilyet deposito, atau barang bernilai.',
     capitalCustomerOrigin:
-      'Nasabah tidak menyetor uang tunai di awal, namun wajib menyerahkan jaminan/agunan bernilai ekonomis (minimal 120% dari plafon kredit) beserta dokumen kepemilikan. Pelunasan angsuran bersumber dari gaji atau arus kas usaha nasabah.',
+      'Nasabah tidak menyetor uang tunai di awal, namun wajib menyerahkan jaminan sesuai fasilitas kredit yang dipilih (minimal 120% dari plafon) beserta dokumen kepemilikan.',
     capitalBankOrigin:
       'Modal kredit yang dicairkan oleh Bank Solvia berasal dari penghimpunan Dana Pihak Ketiga (DPK—simpanan Tabungan, Giro, dan Deposito nasabah), Modal Inti Bank Solvia, serta pendanaan pasar keuangan yang dijaga sesuai rasio kecukupan modal (CAR).',
     sopDocuments: [
       'Foto e-KTP Pemohon & Penjamin (bila agunan milik keluarga)',
       'Slip Gaji 3 Bln Terakhir / Laporan Keuangan Usaha',
-      'Foto Fisik Barang Jaminan (Kendaraan / Properti / Emas)',
-      'Foto Dokumen Kepemilikan Agunan (BPKB / SHM / Bilyet / SK)',
+      'Foto Fisik Barang Jaminan Sesuai Fasilitas Kredit',
+      'Foto Dokumen Kepemilikan Agunan (SHM / BPKB / Bilyet / Faktur)',
     ],
     collateralRequirement:
-      'Pencairan kredit wajib disertai agunan atau barang penjamin (BPKB kendaraan, SHM/SHGB properti, Bilyet Deposito/Emas, atau SK Pegawai Tetap) beserta lampiran foto fisik barang & foto dokumen kepemilikan dengan nilai taksasi minimal 120% dari plafon pengajuan.',
+      'Setiap kredit mewajibkan jaminan spesifik (Modal Usaha maks. Rp 300 Jt: SHM Ruko/Gudang, BPKB Armada Niaga, Mesin Usaha; Multiguna maks. Rp 180 Jt: BPKB Kendaraan Pribadi, SHM Rumah; Konsumtif maks. Rp 60 Jt: Emas Batangan, Bilyet Deposito, Elektronik Bernilai) dengan taksasi minimal 120% dari plafon.',
     requirements: [
       'Warga Negara Indonesia berusia 21–55 tahun dengan foto e-KTP, NPWP (plafon > Rp 50 Jt), dan lolos pengecekan riwayat kredit (SLIK OJK).',
-      'Melampirkan Slip Gaji 3 bulan terakhir (karyawan) atau rekening koran/laporan usaha 3 bulan terakhir (pengusaha) dengan rasio cicilan sehat (maks. 40% penghasilan).',
-      'Menyerahkan jaminan/barang penjamin (BPKB Kendaraan, SHM/SHGB Properti, Bilyet Deposito/Emas, atau SK Pegawai Tetap) dengan nilai taksasi minimal 120% dari plafon.',
-      'Wajib mengunggah lampiran foto fisik barang jaminan serta foto dokumen kepemilikan jaminan dan identitas penjamin sebelum kredit dapat dicairkan.',
+      'Melampirkan Slip Gaji 3 bulan terakhir (karyawan) atau laporan keuangan usaha 3 bulan terakhir (pengusaha) dengan rasio cicilan sehat.',
+      'Mematuhi batas maksimal plafon produk: Konsumtif Rp 60 Juta, Multiguna Rp 180 Juta, dan Modal Usaha Rp 300 Juta.',
+      'Wajib mengunggah foto fisik barang jaminan serta dokumen kepemilikan sesuai daftar agunan produk sebelum kredit dapat dicairkan.',
     ],
     terms: [
       'Suku bunga tetap 9,6% p.a. (setara 0,8% per bulan) selama masa tenor 3 hingga 36 bulan.',
-      'Dana kredit baru dapat cair ke Rekening Utama setelah verifikasi dokumen SOP (e-KTP, Slip Gaji) serta lampiran foto & nilai taksasi barang jaminan disetujui.',
+      'Dana kredit baru dapat cair ke Rekening Utama setelah verifikasi dokumen SOP dan taksasi agunan minimal 120% disetujui.',
       'Barang jaminan dilakukan pengikatan agunan sesuai ketentuan hukum perbankan hingga seluruh kewajiban kredit dinyatakan lunas.',
       'Pembayaran cicilan dilakukan setiap bulan dari saldo Rekening Utama (+25 Solvia Poin); keterlambatan dikenakan denda sesuai perjanjian kredit.',
     ],
@@ -311,17 +383,17 @@ export const PRODUCT_CATALOG_INFO: Record<SolviaProductId, SolviaProductInfo> = 
   transfer: {
     id: 'transfer',
     title: 'Transfer BI-FAST, SKN & RTGS',
-    badge: 'Gratis s.d. Rp 500rb',
+    badge: 'Sesama Solvia Gratis s.d. 500rb',
     initialDepositLabel: 'Minimal Transfer Rp 10.000',
     minInitialDeposit: 10000,
     purposeSummary:
-      'Mengirim dana lintas rekening Solvia maupun antarbank di seluruh Indonesia dengan pilihan jalur pengiriman sesuai kecepatan dan nominal.',
+      'Mengirim dana lintas rekening Solvia maupun antarbank di seluruh Indonesia dengan ketentuan biaya transparan per kelipatan Rp 500.000.',
     purposeDetail:
-      'Solvia menyediakan 3 jalur transfer resmi Bank Indonesia—BI-FAST untuk transaksi cepat 24/7, SKN untuk kliring nominal menengah-besar, dan RTGS untuk penyelesaian seketika bernilai besar.',
+      'Sesama Bank Solvia bebas biaya admin hingga Rp 500.000 dan dikenakan Rp 5.000 per kelipatan Rp 500.000 di atas batas tersebut. Transfer ke bank selain Solvia langsung dikenakan biaya admin sesuai metode (BI-FAST, SKN, atau RTGS) ditambah tarif kelipatan Rp 500.000.',
     capitalCustomerOrigin:
       'Dana yang ditransfer beserta biaya administrasi (jika berlaku) didebet langsung dari saldo tersedia pada Rekening Utama pengirim.',
     capitalBankOrigin:
-      'Konektivitas ke sistem BI-FAST, SKNBI, dan BI-RTGS dioperasikan Bank Solvia menggunakan modal infrastruktur perbankan digital; biaya admin untuk transfer antarbank > Rp 500.000 digunakan untuk menutup biaya kliring dan setelmen antarbank di Bank Indonesia.',
+      'Konektivitas ke sistem BI-FAST, SKNBI, dan BI-RTGS dioperasikan Bank Solvia menggunakan modal infrastruktur perbankan digital; biaya admin digunakan untuk menutup biaya kliring, setelmen antarbank di Bank Indonesia, dan pemrosesan volume besar.',
     sopDocuments: [
       'Rekening Utama Solvia Aktif & e-KYC Terverifikasi',
       'Data Bank & Nomor Rekening Penerima Valid',
@@ -333,8 +405,8 @@ export const PRODUCT_CATALOG_INFO: Record<SolviaProductId, SolviaProductInfo> = 
       'Minimal transfer Rp 10.000 dan konfirmasi menggunakan 6 digit PIN transaksi.',
     ],
     terms: [
-      'Gratis biaya admin (Rp 0) untuk transfer sesama Bank Solvia dan seluruh transfer antarbank dengan nominal hingga Rp 500.000.',
-      'Untuk transfer antarbank di atas Rp 500.000: BI-FAST dikenakan biaya admin Rp 2.500, SKN Rp 2.900, dan RTGS Rp 25.000.',
+      'Transfer sesama Bank Solvia gratis (Rp 0) untuk nominal s.d. Rp 500.000; di atas Rp 500.000 dikenakan admin Rp 5.000 dan otomatis bertambah Rp 5.000 setiap kelipatan Rp 500.000.',
+      'Transfer ke bank selain Solvia tidak mendapatkan status gratis: berlaku biaya dasar metode (BI-FAST Rp 2.500, SKN Rp 2.900, RTGS Rp 25.000) ditambah Rp 5.000 per kelipatan Rp 500.000 di atas Rp 500.000.',
       'Setiap transaksi transfer yang berhasil memberikan +15 Solvia Poin.',
     ],
   },

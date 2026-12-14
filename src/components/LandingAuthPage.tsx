@@ -350,9 +350,9 @@ export const LandingAuthPage: React.FC = () => {
               {
                 id: 'tabungan' as const,
                 icon: Coins,
-                title: 'Tabungan Solvia Prima',
-                badge: 'Hingga 5,25% p.a.',
-                desc: 'Kantong tabungan target fleksibel untuk dana darurat, investasi, maupun rencana keluarga tanpa biaya admin.',
+                title: 'Tabungan Pekerja & Pelajar',
+                badge: '4,25% – 5,25% p.a.',
+                desc: 'Kantong tabungan terpisah untuk Pekerja (setoran awal min. Rp 100rb) dan Pelajar (setoran awal min. Rp 20rb) tanpa biaya admin.',
               },
               {
                 id: 'giro' as const,
@@ -372,8 +372,8 @@ export const LandingAuthPage: React.FC = () => {
                 id: 'pinjaman' as const,
                 icon: Landmark,
                 title: 'Kredit & Pembiayaan Berjaminan',
-                badge: 'Bunga 0,8% / bln',
-                desc: 'Pembiayaan modal usaha & multiguna hingga Rp 150 Juta dengan jaminan aset (BPKB/SHM/Deposito), lampiran foto agunan, dan cicilan transparan.',
+                badge: 'Plafon s.d. 300 Jt',
+                desc: 'Kredit Modal Usaha (maks. Rp 300 Jt), Multiguna (maks. Rp 180 Jt), dan Konsumtif (maks. Rp 60 Jt) dengan jaminan spesifik tiap fasilitas.',
               },
               {
                 id: 'kartu' as const,
@@ -386,8 +386,8 @@ export const LandingAuthPage: React.FC = () => {
                 id: 'transfer' as const,
                 icon: Send,
                 title: 'Transfer BI-FAST, SKN & RTGS',
-                badge: 'Gratis s.d. Rp 500rb',
-                desc: 'Pilih jalur transfer resmi sesuai kebutuhan kecepatan & nominal. Biaya admin hanya berlaku di atas Rp 500.000.',
+                badge: 'Solvia Gratis s.d. 500rb',
+                desc: 'Sesama Bank Solvia gratis hingga Rp 500.000 lalu Rp 5.000 per kelipatan Rp 500.000. Transfer antarbank menggunakan tarif resmi BI-FAST, SKN, dan RTGS.',
               },
             ].map((item, index) => {
               const info = PRODUCT_CATALOG_INFO[item.id];
@@ -486,11 +486,10 @@ export const LandingAuthPage: React.FC = () => {
                 Kebutuhan Harian Dalam Satu Sentuhan
               </div>
               <h3 className="font-serif-brand text-2xl font-semibold text-[#08291E] mt-2">
-                Isi Pulsa, Paket Data & Listrik Rumah PLN
+                Pulsa, PLN, UKT Kuliah, Top-Up E-Wallet &amp; BPJS
               </h3>
               <p className="text-sm text-[#52685F] mt-2">
-                Deteksi otomatis operator seluler, pembelian token prabayar dengan kode 20 digit langsung di
-                resi, serta pelunasan tagihan listrik pascabayar setiap bulan.
+                Deteksi otomatis operator seluler, token &amp; tagihan PLN, pembayaran UKT universitas lewat NIM, top-up dompet digital, dan iuran BPJS dalam satu halaman.
               </p>
               <div className="mt-6 grid grid-cols-2 gap-3">
                 <div className="p-4 rounded-2xl bg-white border border-[#E2ECE6]">

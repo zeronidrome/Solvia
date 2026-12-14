@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, HelpCircle, ImagePlus, QrCode, Send, Store, SwitchCamera, UserPlus, X } from 'lucide-react';
+import { BadgeCheck, Camera, HelpCircle, ImagePlus, QrCode, Send, Store, SwitchCamera, UserPlus, X } from 'lucide-react';
 import { BANK_LIST } from '../data/seedData';
 import {
   calculateTransferAdminFee,
+  getTransferAdminTierCount,
   getTransferMethodInfo,
   TRANSFER_ADMIN_FEE_THRESHOLD,
   TRANSFER_METHODS,
@@ -58,7 +59,9 @@ export const TransferView: React.FC<TransferViewProps> = ({ onReceipt }) => {
   const isInternal = bankName.toLowerCase().includes('solvia');
   const selectedMethodInfo = getTransferMethodInfo(transferMethod);
   const adminFee = calculateTransferAdminFee(transferMethod, numericAmount, isInternal);
+  const adminTierCount = getTransferAdminTierCount(numericAmount);
   const isAboveAdminThreshold = numericAmount > TRANSFER_ADMIN_FEE_THRESHOLD;
+  const showFreeLogo = isInternal && adminFee === 0;
 
   const stopScanner = () => {
     if (scanFrameRef.current !== null) {
@@ -180,7 +183,7 @@ export const TransferView: React.FC<TransferViewProps> = ({ onReceipt }) => {
   }, [scannerOpen, facingMode]);
 
   const handleSelectRecipient = (r: (typeof state.recipients)[number]) => {
-    setBankName(r.bankName);
+    setBankName(r.bankName.toLowerCase().includes('solvia') ? BANK_LIST[0] : r.bankName);
     setAccountNumber(r.accountNumber);
     setRecipientName(r.name);
   };
@@ -281,7 +284,7 @@ export const TransferView: React.FC<TransferViewProps> = ({ onReceipt }) => {
             Transfer & Pembayaran QRIS
           </h2>
           <p className="text-xs text-[#52685F] mt-0.5">
-            Kirim dana bebas biaya antar Solvia atau pilih metode BI FAST, SKN, dan RTGS ke seluruh bank di Indonesia.
+            Sesama Bank Solvia gratis s.d. Rp 500.000; di atasnya admin Rp 5.000/kelipatan Rp 500.000. Transfer bank lain dikenakan biaya metode BI FAST, SKN, atau RTGS.
           </p>
         </div>
 
@@ -344,9 +347,17 @@ export const TransferView: React.FC<TransferViewProps> = ({ onReceipt }) => {
             <form onSubmit={handleSubmitTransfer} className="space-y-4">
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#3C5249] mb-1.5">
-                    Bank Tujuan
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label className="block text-xs font-semibold text-[#3C5249]">
+                      Bank Tujuan
+                    </label>
+                    {showFreeLogo && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ECF5F1] border border-[#BBD8C9] text-[10px] font-bold text-[#064E3B]">
+                        <BadgeCheck className="w-3 h-3" />
+                        Gratis
+                      </span>
+                    )}
+                  </div>
                   <select
                     value={bankName}
                     onChange={(e) => setBankName(e.target.value)}
@@ -407,6 +418,7 @@ export const TransferView: React.FC<TransferViewProps> = ({ onReceipt }) => {
                   {TRANSFER_METHODS.map((method) => {
                     const selected = transferMethod === method.id;
                     const methodFee = calculateTransferAdminFee(method.id, numericAmount, isInternal);
+                    const methodShowFree = isInternal && methodFee === 0;
                     return (
                       <button
                         key={method.id}
@@ -427,20 +439,28 @@ export const TransferView: React.FC<TransferViewProps> = ({ onReceipt }) => {
                             {method.label}
                           </span>
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums ${
-                              methodFee === 0
+                            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums ${
+                              methodShowFree
                                 ? 'bg-white text-[#064E3B] border border-[#CBE0D5]'
                                 : 'bg-[#FDF7E8] text-[#9A7127] border border-[#EBDAB0]'
                             }`}
                           >
-                            {methodFee === 0 ? 'Gratis' : formatIDR(methodFee)}
+                            {methodShowFree ? (
+                              <>
+                                <BadgeCheck className="w-3 h-3" /> Gratis
+                              </>
+                            ) : (
+                              formatIDR(methodFee)
+                            )}
                           </span>
                         </div>
                         <p className="text-[10px] text-[#52685F] mt-1 leading-snug">
                           {method.speed}
                         </p>
                         <p className="text-[10px] text-[#7B9188] mt-1 tabular-nums">
-                          &gt; Rp 500rb: {formatIDR(method.feeAboveThreshold)}
+                          {isInternal
+                            ? '≤ 500rb Gratis • > 500rb: +5rb/500rb'
+                            : `Dasar ${formatIDR(method.feeAboveThreshold)} • > 500rb: +5rb/500rb`}
                         </p>
                       </button>
                     );
@@ -448,8 +468,22 @@ export const TransferView: React.FC<TransferViewProps> = ({ onReceipt }) => {
                 </div>
 
                 {isInternal && (
-                  <p className="mt-2 text-[11px] text-[#064E3B] bg-[#ECF5F1] border border-[#CFE2D8] rounded-xl px-3 py-2">
-                    Transfer ke sesama Bank Solvia selalu <strong>bebas biaya admin (Rp 0)</strong>. Pilih bank lain untuk menggunakan jalur antarbank ({transferMethod}).
+                  <p
+                    className={`mt-2 text-[11px] rounded-xl px-3 py-2 border ${
+                      adminFee === 0
+                        ? 'text-[#064E3B] bg-[#ECF5F1] border-[#CFE2D8]'
+                        : 'text-[#7B5B20] bg-[#FDF7E8] border-[#EBDAB0]'
+                    }`}
+                  >
+                    {adminFee === 0 ? (
+                      <>
+                        Transfer sesama Bank Solvia <strong>gratis biaya admin (Rp 0)</strong> hingga nominal <strong>Rp 500.000</strong>.
+                      </>
+                    ) : (
+                      <>
+                        Nominal melebihi batas gratis Rp 500.000 sesama Bank Solvia — biaya admin <strong>{formatIDR(adminFee)}</strong> ({adminTierCount}× kelipatan Rp 500rb @ Rp 5.000).
+                      </>
+                    )}
                   </p>
                 )}
               </div>
@@ -551,12 +585,19 @@ export const TransferView: React.FC<TransferViewProps> = ({ onReceipt }) => {
                   <span className="text-[#52685F]">
                     Biaya Admin {!isInternal ? `(${selectedMethodInfo.label})` : ''}
                   </span>
-                  <span className="font-semibold text-[#064E3B] tabular-nums text-right">
-                    {adminFee === 0
-                      ? isInternal
-                        ? 'Gratis (Sesama Solvia)'
-                        : 'Gratis (≤ Rp 500rb)'
-                      : `${formatIDR(adminFee)} (> Rp 500rb)`}
+                  <span className="font-semibold text-[#064E3B] tabular-nums text-right inline-flex items-center gap-1">
+                    {showFreeLogo ? (
+                      <>
+                        <BadgeCheck className="w-3.5 h-3.5 text-[#064E3B]" />
+                        Gratis (Sesama Solvia ≤ Rp 500rb)
+                      </>
+                    ) : isInternal ? (
+                      `${formatIDR(adminFee)} (${adminTierCount}× Rp 5rb)`
+                    ) : isAboveAdminThreshold ? (
+                      `${formatIDR(adminFee)} (Dasar + ${adminTierCount}× Rp 5rb)`
+                    ) : (
+                      `${formatIDR(adminFee)} (${selectedMethodInfo.label})`
+                    )}
                   </span>
                 </div>
                 <div className="pt-2.5 border-t border-[#DCE8E1] flex justify-between text-sm">
@@ -571,13 +612,13 @@ export const TransferView: React.FC<TransferViewProps> = ({ onReceipt }) => {
                   Ketentuan Biaya Admin Transfer:
                 </p>
                 <p>
-                  • Transfer sesama Bank Solvia & transfer antarbank <strong>s.d. Rp 500.000</strong> bebas biaya admin (<strong>Rp 0</strong>).
+                  • Transfer sesama Bank Solvia gratis (<strong>Rp 0</strong>) untuk nominal <strong>s.d. Rp 500.000</strong>. Di atas Rp 500.000 dikenakan admin <strong>Rp 5.000</strong> dan otomatis bertambah <strong>Rp 5.000 tiap kelipatan Rp 500.000</strong>.
                 </p>
                 <p>
-                  • Transfer antarbank <strong>di atas Rp 500.000</strong> dikenakan biaya admin sesuai metode: BI FAST <strong>Rp 2.500</strong>, SKN <strong>Rp 2.900</strong>, RTGS <strong>Rp 25.000</strong>.
-                  {!isInternal && isAboveAdminThreshold && (
+                  • Transfer ke bank selain Solvia tidak bebas biaya admin (logo gratis tidak berlaku): dikenakan tarif dasar metode (BI FAST <strong>Rp 2.500</strong>, SKN <strong>Rp 2.900</strong>, RTGS <strong>Rp 25.000</strong>) ditambah <strong>Rp 5.000 tiap kelipatan Rp 500.000</strong> jika nominal di atas Rp 500.000.
+                  {isAboveAdminThreshold && (
                     <span className="block mt-1 font-semibold text-[#064E3B]">
-                      Nominal Anda melebihi Rp 500.000 — berlaku biaya admin {formatIDR(adminFee)} ({selectedMethodInfo.label}).
+                      Nominal {formatIDR(numericAmount)} masuk kelipatan ke-{adminTierCount} di atas Rp 500.000 — total biaya admin {formatIDR(adminFee)}.
                     </span>
                   )}
                 </p>

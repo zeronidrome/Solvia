@@ -24,7 +24,7 @@ interface AppShellProps {
 const NAV_ITEMS: { id: NavSection; label: string; shortLabel: string; icon: React.ElementType }[] = [
   { id: 'dashboard', label: 'Ringkasan', shortLabel: 'Beranda', icon: Home },
   { id: 'transfer', label: 'Transfer & QRIS', shortLabel: 'Transfer', icon: Send },
-  { id: 'bills', label: 'Pulsa & Listrik', shortLabel: 'Tagihan', icon: Zap },
+  { id: 'bills', label: 'Tagihan & Top-Up', shortLabel: 'Tagihan', icon: Zap },
   { id: 'products', label: 'Produk Bank', shortLabel: 'Produk', icon: Landmark },
   { id: 'play', label: 'Solvia Play & Kupon', shortLabel: 'Play', icon: Gamepad2 },
   { id: 'history', label: 'Riwayat Mutasi', shortLabel: 'Riwayat', icon: History },

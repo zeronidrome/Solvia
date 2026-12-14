@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import {
   ArrowLeftRight,
+  Briefcase,
   Building2,
   Calculator,
   Camera,
   CheckCircle2,
   Coins,
   FileCheck2,
+  GraduationCap,
   HelpCircle,
   Landmark,
   Plus,
@@ -19,13 +21,16 @@ import { useSolvia } from '../context/SolviaContext';
 import {
   DEPOSIT_MIN_INITIAL_DEPOSIT,
   DEPOSIT_TERMS,
+  getLoanProductConfig,
   GIRO_MIN_INITIAL_DEPOSIT,
-  LOAN_COLLATERAL_TYPES,
+  LOAN_PRODUCTS,
   PRODUCT_CATALOG_INFO,
   SAVINGS_MIN_INITIAL_DEPOSIT,
+  STUDENT_SAVINGS_MIN_INITIAL_DEPOSIT,
   type DepositTermMonths,
   type SolviaProductId,
 } from '../data/products';
+import type { SavingsSegment } from '../types/banking';
 import { formatIDR } from '../utils/format';
 import { openGoogleRegistrationForm } from '../utils/googleForms';
 import { ProductInfoModal } from '../components/ProductInfoModal';
@@ -144,10 +149,13 @@ export const ProductsView: React.FC = () => {
   const [infoProductId, setInfoProductId] = useState<SolviaProductId | null>(null);
 
   // Savings state
+  const [savingsSegment, setSavingsSegment] = useState<SavingsSegment>('pekerja');
   const [pocketName, setPocketName] = useState('');
   const [pocketCategory, setPocketCategory] = useState('Investasi');
   const [pocketTarget, setPocketTarget] = useState('25000000');
   const [pocketInitial, setPocketInitial] = useState('1000000');
+  const [savingsInstitution, setSavingsInstitution] = useState('');
+  const [savingsMemberId, setSavingsMemberId] = useState('');
   const [savingsNik, setSavingsNik] = useState(state.customer.nik);
   const [savingsNpwp, setSavingsNpwp] = useState('');
   const [savingsKtpDoc, setSavingsKtpDoc] = useState<UploadedDoc | null>(null);
@@ -179,13 +187,14 @@ export const ProductsView: React.FC = () => {
   const [depositAgreedSop, setDepositAgreedSop] = useState(false);
 
   // Loan calculator & collateral SOP state
+  const [loanProduct, setLoanProduct] = useState(LOAN_PRODUCTS[1].name);
+  const activeLoanConfig = getLoanProductConfig(loanProduct);
   const [loanPrincipal, setLoanPrincipal] = useState(25000000);
   const [loanTenor, setLoanTenor] = useState(12);
-  const [loanProduct, setLoanProduct] = useState('Kredit Multiguna Berjaminan Solvia');
   const [loanMonthlyIncome, setLoanMonthlyIncome] = useState('12000000');
   const [loanKtpDoc, setLoanKtpDoc] = useState<UploadedDoc | null>(null);
   const [loanIncomeDoc, setLoanIncomeDoc] = useState<UploadedDoc | null>(null);
-  const [collateralType, setCollateralType] = useState<string>(LOAN_COLLATERAL_TYPES[0]);
+  const [collateralType, setCollateralType] = useState<string>(LOAN_PRODUCTS[1].collateralTypes[0]);
   const [collateralDescription, setCollateralDescription] = useState('');
   const [collateralValue, setCollateralValue] = useState('45000000');
   const [guarantorName, setGuarantorName] = useState(state.customer.fullName);
@@ -193,7 +202,34 @@ export const ProductsView: React.FC = () => {
   const [collateralPhoto, setCollateralPhoto] = useState<UploadedDoc | null>(null);
   const [collateralDocPhoto, setCollateralDocPhoto] = useState<UploadedDoc | null>(null);
   const [loanAgreedSop, setLoanAgreedSop] = useState(false);
-  const annualRate = 9.6;
+  const annualRate = activeLoanConfig.annualRate;
+
+  const handleSelectSavingsSegment = (segment: SavingsSegment) => {
+    setSavingsSegment(segment);
+    setSavingsKtpDoc(null);
+    setSavingsIncomeDoc(null);
+    setSavingsAgreedSop(false);
+    if (segment === 'pelajar') {
+      setPocketCategory('Dana UKT / SPP');
+      setPocketTarget('5000000');
+      setPocketInitial('100000');
+    } else {
+      setPocketCategory('Investasi');
+      setPocketTarget('25000000');
+      setPocketInitial('1000000');
+    }
+  };
+
+  const handleSelectLoanProduct = (productName: string) => {
+    const cfg = getLoanProductConfig(productName);
+    setLoanProduct(cfg.name);
+    setCollateralType(cfg.collateralTypes[0]);
+    setLoanPrincipal((prev) => Math.min(cfg.maxAmount, Math.max(cfg.minAmount, prev)));
+  };
+
+  const workerPockets = state.savingsPockets.filter((p) => (p.segment ?? 'pekerja') === 'pekerja');
+  const studentPockets = state.savingsPockets.filter((p) => p.segment === 'pelajar');
+  const visiblePockets = savingsSegment === 'pelajar' ? studentPockets : workerPockets;
 
   const estTotalInterest = loanPrincipal * (annualRate / 100) * (loanTenor / 12);
   const estMonthlyInstallment = Math.round((loanPrincipal + estTotalInterest) / loanTenor);
@@ -206,41 +242,86 @@ export const ProductsView: React.FC = () => {
     e.preventDefault();
     const target = Number(pocketTarget.replace(/\D/g, '')) || 0;
     const init = Number(pocketInitial.replace(/\D/g, '')) || 0;
-    if (!pocketName.trim() || target < 500000) {
-      notify('error', 'Data Kantong Belum Valid', 'Isi nama kantong & target minimal Rp 500.000.');
+    const minTarget = savingsSegment === 'pelajar' ? 100000 : 500000;
+    const minInit =
+      savingsSegment === 'pelajar' ? STUDENT_SAVINGS_MIN_INITIAL_DEPOSIT : SAVINGS_MIN_INITIAL_DEPOSIT;
+
+    if (!pocketName.trim() || target < minTarget) {
+      notify(
+        'error',
+        'Data Kantong Belum Valid',
+        `Isi nama tujuan tabungan & target minimal ${formatIDR(minTarget)}.`
+      );
       return;
     }
-    if (init < SAVINGS_MIN_INITIAL_DEPOSIT) {
+    if (init < minInit) {
       notify(
         'error',
         'Setoran Awal Tabungan',
-        `Setoran awal minimal adalah ${formatIDR(SAVINGS_MIN_INITIAL_DEPOSIT)}.`
+        `Setoran awal minimal Tabungan ${savingsSegment === 'pelajar' ? 'Pelajar' : 'Pekerja'} adalah ${formatIDR(minInit)}.`
       );
       return;
     }
-    if (savingsNik.replace(/\D/g, '').length !== 16) {
-      notify('error', 'NIK e-KTP Tidak Valid', 'Masukkan 16 digit NIK sesuai e-KTP pemohon.');
-      return;
+
+    if (savingsSegment === 'pelajar') {
+      if (!savingsInstitution.trim() || !savingsMemberId.trim()) {
+        notify(
+          'error',
+          'Data Pelajar Wajib Diisi',
+          'Masukkan nama sekolah/universitas serta NISN/NIM sesuai kartu pelajar atau KTM.'
+        );
+        return;
+      }
+      if (!savingsKtpDoc || !savingsIncomeDoc) {
+        notify(
+          'error',
+          'Dokumen SOP Pelajar Wajib Lengkap',
+          'Lampirkan foto Kartu Pelajar/KTM dan Surat Persetujuan Orang Tua / Kartu Keluarga.'
+        );
+        return;
+      }
+    } else {
+      if (savingsNik.replace(/\D/g, '').length !== 16) {
+        notify('error', 'NIK e-KTP Tidak Valid', 'Masukkan 16 digit NIK sesuai e-KTP pemohon.');
+        return;
+      }
+      if (!savingsKtpDoc || !savingsIncomeDoc) {
+        notify(
+          'error',
+          'Dokumen SOP Wajib Lengkap',
+          'Lampirkan foto/scan e-KTP dan Slip Gaji / Bukti Penghasilan sesuai SOP pembukaan Tabungan Pekerja.'
+        );
+        return;
+      }
     }
-    if (!savingsKtpDoc || !savingsIncomeDoc) {
-      notify(
-        'error',
-        'Dokumen SOP Wajib Lengkap',
-        'Lampirkan foto/scan e-KTP dan Slip Gaji / Bukti Penghasilan sesuai SOP pembukaan tabungan.'
-      );
-      return;
-    }
+
     if (!savingsAgreedSop) {
       notify('error', 'Persetujuan SOP', 'Centang persetujuan syarat & ketentuan pembukaan Tabungan Solvia.');
       return;
     }
-    const docs = [
-      `e-KTP (${savingsKtpDoc.fileName})`,
-      `Slip Gaji (${savingsIncomeDoc.fileName})`,
-      ...(savingsNpwp.trim() ? [`NPWP (${savingsNpwp.trim()})`] : []),
-    ];
-    if (createSavingsPocket(pocketName.trim(), pocketCategory, target, init, '2027-12-31', docs)) {
+
+    const docs =
+      savingsSegment === 'pelajar'
+        ? [
+            `Kartu Pelajar/KTM (${savingsKtpDoc.fileName})`,
+            `Persetujuan Wali/KK (${savingsIncomeDoc.fileName})`,
+          ]
+        : [
+            `e-KTP (${savingsKtpDoc.fileName})`,
+            `Slip Gaji (${savingsIncomeDoc.fileName})`,
+            ...(savingsNpwp.trim() ? [`NPWP (${savingsNpwp.trim()})`] : []),
+          ];
+
+    if (
+      createSavingsPocket(pocketName.trim(), pocketCategory, target, init, '2027-12-31', docs, {
+        segment: savingsSegment,
+        institutionName: savingsInstitution.trim() || undefined,
+        studentOrEmployeeId: savingsMemberId.trim() || undefined,
+      })
+    ) {
       setPocketName('');
+      setSavingsInstitution('');
+      setSavingsMemberId('');
       setSavingsKtpDoc(null);
       setSavingsIncomeDoc(null);
       setSavingsAgreedSop(false);
@@ -568,15 +649,102 @@ export const ProductsView: React.FC = () => {
       {/* TABUNGAN */}
       {tab === 'tabungan' && (
         <ScrollReveal>
+          <div className="space-y-5">
+            {/* Segment Switcher: Tabungan Pekerja vs Tabungan Pelajar */}
+            <div className="grid sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => handleSelectSavingsSegment('pekerja')}
+                className={`p-4 rounded-2xl border text-left transition-all flex items-center justify-between gap-3 ${
+                  savingsSegment === 'pekerja'
+                    ? 'bg-[#064E3B] text-white border-[#064E3B] shadow-sm'
+                    : 'bg-white text-[#0E2019] border-[#DCE8E1] hover:border-[#064E3B]/40'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                      savingsSegment === 'pekerja'
+                        ? 'bg-white/15 text-[#E8D5A9]'
+                        : 'bg-[#ECF5F1] text-[#064E3B]'
+                    }`}
+                  >
+                    <Briefcase className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold">Tabungan Pekerja</p>
+                    <p
+                      className={`text-[11px] ${
+                        savingsSegment === 'pekerja' ? 'text-white/80' : 'text-[#52685F]'
+                      }`}
+                    >
+                      Bunga 5,00% p.a. • Setoran awal min. Rp 100rb
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                    savingsSegment === 'pekerja'
+                      ? 'bg-white/15 text-[#E8D5A9]'
+                      : 'bg-[#F4F8F6] text-[#064E3B]'
+                  }`}
+                >
+                  {workerPockets.length} Kantong
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectSavingsSegment('pelajar')}
+                className={`p-4 rounded-2xl border text-left transition-all flex items-center justify-between gap-3 ${
+                  savingsSegment === 'pelajar'
+                    ? 'bg-[#064E3B] text-white border-[#064E3B] shadow-sm'
+                    : 'bg-white text-[#0E2019] border-[#DCE8E1] hover:border-[#064E3B]/40'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                      savingsSegment === 'pelajar'
+                        ? 'bg-white/15 text-[#E8D5A9]'
+                        : 'bg-[#ECF5F1] text-[#064E3B]'
+                    }`}
+                  >
+                    <GraduationCap className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold">Tabungan Pelajar</p>
+                    <p
+                      className={`text-[11px] ${
+                        savingsSegment === 'pelajar' ? 'text-white/80' : 'text-[#52685F]'
+                      }`}
+                    >
+                      Bunga 4,25% p.a. • Setoran awal min. Rp 20rb
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                    savingsSegment === 'pelajar'
+                      ? 'bg-white/15 text-[#E8D5A9]'
+                      : 'bg-[#F4F8F6] text-[#064E3B]'
+                  }`}
+                >
+                  {studentPockets.length} Kantong
+                </span>
+              </button>
+            </div>
+
           <div className="grid lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 space-y-4">
-            {state.savingsPockets.length === 0 ? (
+            {visiblePockets.length === 0 ? (
               <div className="p-8 rounded-3xl bg-white border border-[#DCE8E1] text-center text-sm text-[#52685F]">
-                Belum ada kantong tabungan target. Buat kantong pertama Anda di sebelah kanan.
+                Belum ada kantong Tabungan {savingsSegment === 'pelajar' ? 'Pelajar' : 'Pekerja'}. Buat kantong pertama Anda di sebelah kanan.
               </div>
             ) : (
-              state.savingsPockets.map((pocket) => {
+              visiblePockets.map((pocket) => {
                 const pct = Math.min(100, Math.round((pocket.currentAmount / pocket.targetAmount) * 100));
+                const isStudent = pocket.segment === 'pelajar';
                 return (
                   <div
                     key={pocket.id}
@@ -584,10 +752,21 @@ export const ProductsView: React.FC = () => {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#ECF5F1] text-[#064E3B] text-[10px] font-bold uppercase tracking-wider">
-                          {pocket.category} • {pocket.interestRate}% p.a.
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#064E3B] text-white text-[10px] font-bold uppercase tracking-wider">
+                            {isStudent ? 'Tabungan Pelajar' : 'Tabungan Pekerja'}
+                          </span>
+                          <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#ECF5F1] text-[#064E3B] text-[10px] font-bold uppercase tracking-wider">
+                            {pocket.category} • {pocket.interestRate}% p.a.
+                          </span>
+                        </div>
                         <h3 className="text-base font-bold text-[#0E2019] mt-1.5">{pocket.name}</h3>
+                        {pocket.institutionName && (
+                          <p className="text-[11px] text-[#52685F] mt-0.5">
+                            {pocket.institutionName}
+                            {pocket.studentOrEmployeeId ? ` • ID/NIM: ${pocket.studentOrEmployeeId}` : ''}
+                          </p>
+                        )}
                         {pocket.sopDocuments && pocket.sopDocuments.length > 0 && (
                           <p className="text-[10px] text-[#3C5249] mt-1">
                             SOP Terverifikasi: {pocket.sopDocuments.join(' • ')}
@@ -659,7 +838,9 @@ export const ProductsView: React.FC = () => {
             <div className="flex items-center justify-between gap-2 text-[#064E3B]">
               <div className="flex items-center gap-2">
                 <Plus className="w-4 h-4" />
-                <h3 className="text-sm font-bold">Buka Kantong Tabungan Baru</h3>
+                <h3 className="text-sm font-bold">
+                  Buka Tabungan {savingsSegment === 'pelajar' ? 'Pelajar' : 'Pekerja'}
+                </h3>
               </div>
               <button
                 type="button"
@@ -679,7 +860,11 @@ export const ProductsView: React.FC = () => {
                 type="text"
                 value={pocketName}
                 onChange={(e) => setPocketName(e.target.value)}
-                placeholder="Contoh: Dana Pendidikan Anak"
+                placeholder={
+                  savingsSegment === 'pelajar'
+                    ? 'Contoh: Dana UKT Semester Depan'
+                    : 'Contoh: Dana Darurat & Investasi'
+                }
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#D4E2DA] text-sm focus:outline-none focus:border-[#064E3B]"
               />
             </div>
@@ -690,11 +875,23 @@ export const ProductsView: React.FC = () => {
                 onChange={(e) => setPocketCategory(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#D4E2DA] text-sm bg-white"
               >
-                <option>Investasi</option>
-                <option>Proteksi</option>
-                <option>Perjalanan</option>
-                <option>Pendidikan</option>
-                <option>Properti</option>
+                {savingsSegment === 'pelajar' ? (
+                  <>
+                    <option>Dana UKT / SPP</option>
+                    <option>Buku & Alat Belajar</option>
+                    <option>Laptop / Gadget</option>
+                    <option>Uang Saku / Darurat</option>
+                    <option>Wisuda & Lomba</option>
+                  </>
+                ) : (
+                  <>
+                    <option>Investasi</option>
+                    <option>Proteksi / Dana Darurat</option>
+                    <option>Perjalanan</option>
+                    <option>Properti</option>
+                    <option>Dana Pensiun</option>
+                  </>
+                )}
               </select>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -712,7 +909,7 @@ export const ProductsView: React.FC = () => {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[#3C5249] mb-1">
-                  Setoran Awal (Min. Rp 100rb)
+                  Setoran Awal (Min. {savingsSegment === 'pelajar' ? 'Rp 20rb' : 'Rp 100rb'})
                 </label>
                 <input
                   type="text"
@@ -725,7 +922,10 @@ export const ProductsView: React.FC = () => {
             </div>
             <div className="flex flex-wrap gap-1.5">
               <span className="text-[11px] text-[#52685F] self-center mr-1">Setoran Awal:</span>
-              {[100000, 500000, 1000000].map((val) => (
+              {(savingsSegment === 'pelajar'
+                ? [20000, 50000, 100000, 250000]
+                : [100000, 500000, 1000000]
+              ).map((val) => (
                 <button
                   key={val}
                   type="button"
@@ -739,67 +939,139 @@ export const ProductsView: React.FC = () => {
 
             <div className="p-3.5 rounded-2xl bg-[#F7FAF8] border border-[#DCE8E1] space-y-3">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#064E3B]">
-                Kelengkapan SOP Pembukaan Tabungan
+                Kelengkapan SOP Tabungan {savingsSegment === 'pelajar' ? 'Pelajar' : 'Pekerja'}
               </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#3C5249] mb-1">
-                    NIK e-KTP (16 Digit) *
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={16}
-                    value={savingsNik}
-                    onChange={(e) => setSavingsNik(e.target.value.replace(/\D/g, ''))}
-                    className="w-full px-3 py-2 rounded-xl border border-[#D4E2DA] bg-white text-xs font-mono-num"
+
+              {savingsSegment === 'pelajar' ? (
+                <>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#3C5249] mb-1">
+                        Sekolah / Universitas *
+                      </label>
+                      <input
+                        type="text"
+                        value={savingsInstitution}
+                        onChange={(e) => setSavingsInstitution(e.target.value)}
+                        placeholder="Contoh: UNSRI / SMAN 1"
+                        className="w-full px-3 py-2 rounded-xl border border-[#D4E2DA] bg-white text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#3C5249] mb-1">
+                        NISN / NIM *
+                      </label>
+                      <input
+                        type="text"
+                        value={savingsMemberId}
+                        onChange={(e) => setSavingsMemberId(e.target.value)}
+                        placeholder="09021182328014"
+                        className="w-full px-3 py-2 rounded-xl border border-[#D4E2DA] bg-white text-xs font-mono-num"
+                      />
+                    </div>
+                  </div>
+                  <SopFileUploadField
+                    label="Lampiran Foto Kartu Pelajar / KTM *"
+                    hint="Format JPG, PNG, atau PDF"
+                    value={savingsKtpDoc}
+                    onChange={setSavingsKtpDoc}
                   />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#3C5249] mb-1">
-                    No. NPWP (Opsional)
-                  </label>
-                  <input
-                    type="text"
-                    value={savingsNpwp}
-                    onChange={(e) => setSavingsNpwp(e.target.value)}
-                    placeholder="XX.XXX.XXX.X-XXX.XXX"
-                    className="w-full px-3 py-2 rounded-xl border border-[#D4E2DA] bg-white text-xs"
+                  <SopFileUploadField
+                    label="Lampiran Persetujuan Orang Tua / Kartu Keluarga *"
+                    hint="Foto KK atau surat persetujuan wali"
+                    value={savingsIncomeDoc}
+                    onChange={setSavingsIncomeDoc}
                   />
-                </div>
-              </div>
-              <SopFileUploadField
-                label="Lampiran Foto / Scan e-KTP *"
-                hint="Format JPG, PNG, atau PDF"
-                value={savingsKtpDoc}
-                onChange={setSavingsKtpDoc}
-              />
-              <SopFileUploadField
-                label="Lampiran Slip Gaji / Bukti Penghasilan *"
-                hint="Slip gaji terakhir / surat keterangan usaha"
-                value={savingsIncomeDoc}
-                onChange={setSavingsIncomeDoc}
-              />
-              <label className="flex items-start gap-2 text-[11px] text-[#3C5249] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={savingsAgreedSop}
-                  onChange={(e) => setSavingsAgreedSop(e.target.checked)}
-                  className="mt-0.5 rounded accent-[#064E3B]"
-                />
-                <span>
-                  Saya menyatakan e-KTP & Slip Gaji adalah dokumen asli yang sah serta menyetujui SOP pembukaan Tabungan Bank Solvia.
-                </span>
-              </label>
+                  <label className="flex items-start gap-2 text-[11px] text-[#3C5249] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={savingsAgreedSop}
+                      onChange={(e) => setSavingsAgreedSop(e.target.checked)}
+                      className="mt-0.5 rounded accent-[#064E3B]"
+                    />
+                    <span>
+                      Saya menyatakan Kartu Pelajar/KTM dan persetujuan orang tua adalah asli serta menyetujui SOP Tabungan Pelajar Bank Solvia.
+                    </span>
+                  </label>
+                </>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#3C5249] mb-1">
+                        NIK e-KTP (16 Digit) *
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={16}
+                        value={savingsNik}
+                        onChange={(e) => setSavingsNik(e.target.value.replace(/\D/g, ''))}
+                        className="w-full px-3 py-2 rounded-xl border border-[#D4E2DA] bg-white text-xs font-mono-num"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#3C5249] mb-1">
+                        No. NPWP (Opsional)
+                      </label>
+                      <input
+                        type="text"
+                        value={savingsNpwp}
+                        onChange={(e) => setSavingsNpwp(e.target.value)}
+                        placeholder="XX.XXX.XXX.X-XXX.XXX"
+                        className="w-full px-3 py-2 rounded-xl border border-[#D4E2DA] bg-white text-xs"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#3C5249] mb-1">
+                      Nama Perusahaan / Instansi (Opsional)
+                    </label>
+                    <input
+                      type="text"
+                      value={savingsInstitution}
+                      onChange={(e) => setSavingsInstitution(e.target.value)}
+                      placeholder="Contoh: PT Karya Digital Nusantara"
+                      className="w-full px-3 py-2 rounded-xl border border-[#D4E2DA] bg-white text-xs"
+                    />
+                  </div>
+                  <SopFileUploadField
+                    label="Lampiran Foto / Scan e-KTP *"
+                    hint="Format JPG, PNG, atau PDF"
+                    value={savingsKtpDoc}
+                    onChange={setSavingsKtpDoc}
+                  />
+                  <SopFileUploadField
+                    label="Lampiran Slip Gaji / Bukti Penghasilan *"
+                    hint="Slip gaji terakhir / surat keterangan usaha"
+                    value={savingsIncomeDoc}
+                    onChange={setSavingsIncomeDoc}
+                  />
+                  <label className="flex items-start gap-2 text-[11px] text-[#3C5249] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={savingsAgreedSop}
+                      onChange={(e) => setSavingsAgreedSop(e.target.checked)}
+                      className="mt-0.5 rounded accent-[#064E3B]"
+                    />
+                    <span>
+                      Saya menyatakan e-KTP &amp; Slip Gaji adalah dokumen asli yang sah serta menyetujui SOP pembukaan Tabungan Pekerja Bank Solvia.
+                    </span>
+                  </label>
+                </>
+              )}
             </div>
 
             <button
               type="submit"
               className="w-full py-3 rounded-xl bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#043629]"
             >
-              Buat Kantong (Bunga 5,00% p.a.)
+              {savingsSegment === 'pelajar'
+                ? 'Buat Tabungan Pelajar (Bunga 4,25% p.a.)'
+                : 'Buat Tabungan Pekerja (Bunga 5,00% p.a.)'}
             </button>
           </form>
+          </div>
           </div>
         </ScrollReveal>
       )}
@@ -1276,14 +1548,16 @@ export const ProductsView: React.FC = () => {
               </label>
               <select
                 value={loanProduct}
-                onChange={(e) => setLoanProduct(e.target.value)}
+                onChange={(e) => handleSelectLoanProduct(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#D4E2DA] text-sm bg-white"
               >
-                <option>Kredit Multiguna Berjaminan Solvia</option>
-                <option>Kredit Modal Usaha Solvia</option>
-                <option>Kredit Konsumtif / KPR Mikro</option>
-                <option>Kredit Payroll / SK Pegawai</option>
+                {LOAN_PRODUCTS.map((item) => (
+                  <option key={item.name} value={item.name}>
+                    {item.name} ({item.badge})
+                  </option>
+                ))}
               </select>
+              <p className="text-[11px] text-[#52685F] mt-1.5">{activeLoanConfig.description}</p>
             </div>
 
             <div>
@@ -1295,16 +1569,16 @@ export const ProductsView: React.FC = () => {
               </div>
               <input
                 type="range"
-                min={5000000}
-                max={150000000}
-                step={5000000}
+                min={activeLoanConfig.minAmount}
+                max={activeLoanConfig.maxAmount}
+                step={activeLoanConfig.stepAmount}
                 value={loanPrincipal}
                 onChange={(e) => setLoanPrincipal(Number(e.target.value))}
                 className="w-full accent-[#064E3B]"
               />
               <div className="flex justify-between text-[10px] text-[#52685F] mt-1">
-                <span>Rp 5 Jt</span>
-                <span>Rp 150 Jt</span>
+                <span>{formatIDR(activeLoanConfig.minAmount)}</span>
+                <span>{formatIDR(activeLoanConfig.maxAmount)}</span>
               </div>
             </div>
 
@@ -1405,14 +1679,14 @@ export const ProductsView: React.FC = () => {
 
               <div>
                 <label className="block text-[11px] font-semibold text-[#3C5249] mb-1">
-                  Jenis Jaminan / Agunan *
+                  Jenis Jaminan / Agunan Khusus {activeLoanConfig.name} *
                 </label>
                 <select
                   value={collateralType}
                   onChange={(e) => setCollateralType(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-[#E2D3AC] bg-white text-xs"
                 >
-                  {LOAN_COLLATERAL_TYPES.map((type) => (
+                  {activeLoanConfig.collateralTypes.map((type) => (
                     <option key={type} value={type}>
                       {type}
                     </option>
@@ -1428,7 +1702,7 @@ export const ProductsView: React.FC = () => {
                   type="text"
                   value={collateralDescription}
                   onChange={(e) => setCollateralDescription(e.target.value)}
-                  placeholder="Contoh: Honda Civic RS 2022 • No. Pol BG 1234 XY"
+                  placeholder={activeLoanConfig.collateralHint}
                   className="w-full px-3 py-2 rounded-xl border border-[#E2D3AC] bg-white text-xs"
                 />
               </div>

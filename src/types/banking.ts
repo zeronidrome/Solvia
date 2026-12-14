@@ -33,14 +33,19 @@ export interface CustomerProfile {
   biometricEnabled: boolean;
 }
 
+export type SavingsSegment = 'pekerja' | 'pelajar';
+
 export interface SavingsPocket {
   id: string;
   name: string;
+  segment?: SavingsSegment;
   category: string;
   targetAmount: number;
   currentAmount: number;
   interestRate: number;
   dueDate: string;
+  institutionName?: string;
+  studentOrEmployeeId?: string;
   sopDocuments?: string[];
 }
 
@@ -104,6 +109,9 @@ export type TransactionCategory =
   | 'transfer'
   | 'pulsa'
   | 'pln'
+  | 'ukt'
+  | 'ewallet'
+  | 'bpjs'
   | 'qris'
   | 'tabungan'
   | 'pinjaman'
@@ -122,6 +130,13 @@ export interface TransactionMetadata {
   plnToken?: string;
   kwhAmount?: string;
   merchantName?: string;
+  universityName?: string;
+  nim?: string;
+  studentName?: string;
+  semester?: string;
+  bpjsType?: string;
+  bpjsNumber?: string;
+  bpjsMonths?: number;
   pointsEarned?: number;
   note?: string;
 }

@@ -8,6 +8,7 @@ import type {
   LoanCollateral,
   RedeemedVoucher,
   SavingsPocket,
+  SavingsSegment,
   SolviaAppState,
   TransferMethod,
   VoucherCatalogItem,
@@ -16,8 +17,10 @@ import { createInitialDemoState } from '../data/seedData';
 import {
   calculateTransferAdminFee,
   DEPOSIT_TERMS,
+  getLoanProductConfig,
   getTransferMethodInfo,
   SAVINGS_MIN_INITIAL_DEPOSIT,
+  STUDENT_SAVINGS_MIN_INITIAL_DEPOSIT,
   type DepositTermMonths,
 } from '../data/products';
 import {
@@ -75,13 +78,41 @@ interface SolviaContextValue {
   buyPulsa: (phone: string, provider: string, label: string, price: number, points: number) => BankTransaction | null;
   buyPlnToken: (meterId: string, nominal: number, price: number, estKwh: string, points: number) => BankTransaction | null;
   payPlnPostpaid: (meterId: string, customerName: string, billAmount: number) => BankTransaction | null;
+  payUkt: (
+    universityName: string,
+    nim: string,
+    studentName: string,
+    semester: string,
+    uktAmount: number,
+    adminFee: number
+  ) => BankTransaction | null;
+  topUpEwallet: (
+    provider: string,
+    phone: string,
+    nominal: number,
+    adminFee: number,
+    points: number
+  ) => BankTransaction | null;
+  payBpjs: (
+    bpjsType: string,
+    bpjsNumber: string,
+    participantName: string,
+    months: number,
+    billAmount: number,
+    adminFee: number
+  ) => BankTransaction | null;
   createSavingsPocket: (
     name: string,
     category: string,
     targetAmount: number,
     initialDeposit: number,
     dueDate: string,
-    sopDocuments?: string[]
+    sopDocuments?: string[],
+    options?: {
+      segment?: SavingsSegment;
+      institutionName?: string;
+      studentOrEmployeeId?: string;
+    }
   ) => boolean;
   topUpSavingsPocket: (pocketId: string, amount: number) => boolean;
   openGiroAccount: (
@@ -133,7 +164,14 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const storedState = JSON.parse(raw) as SolviaAppState;
-        return { ...storedState, deposits: storedState.deposits ?? [] };
+        return {
+          ...storedState,
+          deposits: storedState.deposits ?? [],
+          savingsPockets: (storedState.savingsPockets ?? []).map((p) => ({
+            ...p,
+            segment: p.segment ?? 'pekerja',
+          })),
+        };
       }
     } catch {
       // Fallback to demo state
@@ -503,19 +541,164 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return tx;
   };
 
+  const payUkt = (
+    universityName: string,
+    nim: string,
+    studentName: string,
+    semester: string,
+    uktAmount: number,
+    adminFee: number
+  ): BankTransaction | null => {
+    const total = uktAmount + adminFee;
+    if (total > state.customer.balance) {
+      notify('error', 'Saldo Tidak Mencukupi', 'Saldo utama tidak cukup untuk membayar UKT universitas.');
+      return null;
+    }
+    const points = 80;
+    const tx: BankTransaction = {
+      id: `tx-${Date.now()}`,
+      referenceNo: generateReferenceNo(),
+      title: `Bayar UKT ${universityName}`,
+      subtitle: `NIM ${nim} • ${studentName}`,
+      category: 'ukt',
+      direction: 'out',
+      amount: total,
+      adminFee,
+      timestamp: new Date().toISOString(),
+      status: 'Berhasil',
+      metadata: {
+        universityName,
+        nim,
+        studentName,
+        semester,
+        pointsEarned: points,
+        note: `${semester} • NIM ${nim}`,
+      },
+    };
+    setState((prev) => ({
+      ...prev,
+      customer: {
+        ...prev.customer,
+        balance: prev.customer.balance - total,
+        points: prev.customer.points + points,
+      },
+      transactions: [tx, ...prev.transactions],
+    }));
+    notify('success', 'Pembayaran UKT Berhasil', `UKT ${universityName} (NIM ${nim}) lunas (+${points} Poin).`);
+    return tx;
+  };
+
+  const topUpEwallet = (
+    provider: string,
+    phone: string,
+    nominal: number,
+    adminFee: number,
+    points: number
+  ): BankTransaction | null => {
+    const total = nominal + adminFee;
+    if (nominal < 10000 || total > state.customer.balance) {
+      notify('error', 'Top-Up E-Wallet Gagal', 'Nominal minimal Rp 10.000 dan pastikan saldo mencukupi.');
+      return null;
+    }
+    const tx: BankTransaction = {
+      id: `tx-${Date.now()}`,
+      referenceNo: generateReferenceNo(),
+      title: `Top-Up ${provider} Rp ${nominal.toLocaleString('id-ID')}`,
+      subtitle: phone,
+      category: 'ewallet',
+      direction: 'out',
+      amount: total,
+      adminFee,
+      timestamp: new Date().toISOString(),
+      status: 'Berhasil',
+      metadata: {
+        provider,
+        phoneNumber: phone,
+        pointsEarned: points,
+      },
+    };
+    setState((prev) => ({
+      ...prev,
+      customer: {
+        ...prev.customer,
+        balance: prev.customer.balance - total,
+        points: prev.customer.points + points,
+      },
+      transactions: [tx, ...prev.transactions],
+    }));
+    notify('success', `Top-Up ${provider} Berhasil`, `Saldo ${provider} ke ${phone} bertambah (+${points} Poin).`);
+    return tx;
+  };
+
+  const payBpjs = (
+    bpjsType: string,
+    bpjsNumber: string,
+    participantName: string,
+    months: number,
+    billAmount: number,
+    adminFee: number
+  ): BankTransaction | null => {
+    const total = billAmount + adminFee;
+    if (total > state.customer.balance) {
+      notify('error', 'Saldo Tidak Mencukupi', 'Saldo utama tidak cukup untuk membayar iuran BPJS.');
+      return null;
+    }
+    const points = 40;
+    const tx: BankTransaction = {
+      id: `tx-${Date.now()}`,
+      referenceNo: generateReferenceNo(),
+      title: `Pembayaran ${bpjsType}`,
+      subtitle: `${bpjsNumber} • ${participantName} (${months} Bln)`,
+      category: 'bpjs',
+      direction: 'out',
+      amount: total,
+      adminFee,
+      timestamp: new Date().toISOString(),
+      status: 'Berhasil',
+      metadata: {
+        bpjsType,
+        bpjsNumber,
+        bpjsMonths: months,
+        pointsEarned: points,
+        note: `${bpjsType} • Periode ${months} Bulan`,
+      },
+    };
+    setState((prev) => ({
+      ...prev,
+      customer: {
+        ...prev.customer,
+        balance: prev.customer.balance - total,
+        points: prev.customer.points + points,
+      },
+      transactions: [tx, ...prev.transactions],
+    }));
+    notify('success', `${bpjsType} Lunas`, `Iuran ${months} bulan untuk ${participantName} berhasil (+${points} Poin).`);
+    return tx;
+  };
+
   const createSavingsPocket = (
     name: string,
     category: string,
     targetAmount: number,
     initialDeposit: number,
     dueDate: string,
-    sopDocuments?: string[]
+    sopDocuments?: string[],
+    options?: {
+      segment?: SavingsSegment;
+      institutionName?: string;
+      studentOrEmployeeId?: string;
+    }
   ): boolean => {
-    if (initialDeposit < SAVINGS_MIN_INITIAL_DEPOSIT) {
+    const segment: SavingsSegment = options?.segment ?? 'pekerja';
+    const minDeposit =
+      segment === 'pelajar' ? STUDENT_SAVINGS_MIN_INITIAL_DEPOSIT : SAVINGS_MIN_INITIAL_DEPOSIT;
+    const interestRate = segment === 'pelajar' ? 4.25 : 5.0;
+
+    if (initialDeposit < minDeposit) {
       notify(
         'error',
         'Setoran Awal Belum Memenuhi Syarat',
-        `Setoran awal minimal Tabungan Target adalah Rp ${SAVINGS_MIN_INITIAL_DEPOSIT.toLocaleString('id-ID')}.`
+        `Setoran awal minimal Tabungan ${segment === 'pelajar' ? 'Pelajar' : 'Pekerja'} adalah Rp ${minDeposit.toLocaleString('id-ID')}.`
       );
       return false;
     }
@@ -526,11 +709,14 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const newPocket: SavingsPocket = {
       id: `sav-${Date.now()}`,
       name,
+      segment,
       category,
       targetAmount,
       currentAmount: initialDeposit,
-      interestRate: 5.0,
+      interestRate,
       dueDate,
+      institutionName: options?.institutionName,
+      studentOrEmployeeId: options?.studentOrEmployeeId,
       sopDocuments,
     };
     const txList: BankTransaction[] =
@@ -540,7 +726,7 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               id: `tx-${Date.now()}`,
               referenceNo: generateReferenceNo(),
               title: `Pembukaan Kantong ${name}`,
-              subtitle: 'Tabungan Solvia Target',
+              subtitle: segment === 'pelajar' ? 'Tabungan Pelajar Solvia' : 'Tabungan Pekerja Solvia',
               category: 'tabungan',
               direction: 'out',
               amount: initialDeposit,
@@ -564,7 +750,11 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       savingsPockets: [newPocket, ...prev.savingsPockets],
       transactions: [...txList, ...prev.transactions],
     }));
-    notify('success', 'Kantong Tabungan Dibuat', `${name} aktif dengan bunga 5,00% p.a.`);
+    notify(
+      'success',
+      `Tabungan ${segment === 'pelajar' ? 'Pelajar' : 'Pekerja'} Dibuat`,
+      `${name} aktif dengan bunga ${interestRate.toFixed(2).replace('.', ',')}% p.a.`
+    );
     return true;
   };
 
@@ -797,11 +987,28 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     annualRate: number,
     collateral?: LoanCollateral
   ): boolean => {
+    const productConfig = getLoanProductConfig(productName);
+    if (principal < productConfig.minAmount || principal > productConfig.maxAmount) {
+      notify(
+        'error',
+        'Plafon Melebihi Batas Produk',
+        `${productConfig.name} memiliki plafon Rp ${productConfig.minAmount.toLocaleString('id-ID')} – Rp ${productConfig.maxAmount.toLocaleString('id-ID')}.`
+      );
+      return false;
+    }
     if (!collateral || !collateral.collateralPhotoName || !collateral.documentPhotoName) {
       notify(
         'error',
         'Agunan & Lampiran Foto Wajib',
         'Sesuai SOP Kredit Bank, lampirkan jaminan beserta foto fisik barang & dokumen kepemilikannya.'
+      );
+      return false;
+    }
+    if (!productConfig.collateralTypes.includes(collateral.type)) {
+      notify(
+        'error',
+        'Jenis Jaminan Tidak Sesuai Produk',
+        `${productConfig.name} hanya menerima agunan: ${productConfig.collateralTypes.join(', ')}.`
       );
       return false;
     }
@@ -1076,6 +1283,9 @@ export const SolviaProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         buyPulsa,
         buyPlnToken,
         payPlnPostpaid,
+        payUkt,
+        topUpEwallet,
+        payBpjs,
         createSavingsPocket,
         topUpSavingsPocket,
         openGiroAccount,

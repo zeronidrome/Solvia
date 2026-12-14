@@ -8,6 +8,8 @@ import {
   Eye,
   EyeOff,
   Gamepad2,
+  GraduationCap,
+  HeartPulse,
   Landmark,
   Lock,
   Plus,
@@ -15,16 +17,17 @@ import {
   Send,
   Smartphone,
   Unlock,
-  Zap,
+  Wallet,
 } from 'lucide-react';
 import type { BankTransaction, NavSection } from '../types/banking';
+import type { BillsSubTab } from './BillsView';
 import { useSolvia } from '../context/SolviaContext';
 import { formatDateTime, formatIDR, formatNumber } from '../utils/format';
 import { BankCardVisual } from '../components/BankCardVisual';
 import { ScrollReveal } from '../components/ScrollReveal';
 
 interface DashboardViewProps {
-  onNavigate: (tab: NavSection) => void;
+  onNavigate: (tab: NavSection, billsSubTab?: BillsSubTab) => void;
   onSelectTransaction: (tx: BankTransaction) => void;
 }
 
@@ -54,12 +57,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     label: string;
     icon: React.ElementType;
     target: NavSection;
+    billsSubTab?: BillsSubTab;
     accent?: boolean;
   }[] = [
     { label: 'Transfer', icon: Send, target: 'transfer', accent: true },
     { label: 'QRIS', icon: QrCode, target: 'transfer' },
-    { label: 'Isi Pulsa', icon: Smartphone, target: 'bills' },
-    { label: 'Listrik PLN', icon: Zap, target: 'bills' },
+    { label: 'E-Wallet', icon: Wallet, target: 'bills', billsSubTab: 'ewallet' },
+    { label: 'Bayar UKT', icon: GraduationCap, target: 'bills', billsSubTab: 'ukt' },
+    { label: 'Bayar BPJS', icon: HeartPulse, target: 'bills', billsSubTab: 'bpjs' },
+    { label: 'Pulsa & PLN', icon: Smartphone, target: 'bills', billsSubTab: 'pulsa' },
     { label: 'Produk Bank', icon: Landmark, target: 'products' },
     { label: 'Solvia Play', icon: Gamepad2, target: 'play' },
   ];
@@ -102,12 +108,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
 
             {/* Quick Actions Grid */}
-            <div className="mt-7 grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+            <div className="mt-7 grid grid-cols-4 gap-2.5">
               {quickActions.map((act) => (
                 <button
                   key={act.label}
                   type="button"
-                  onClick={() => onNavigate(act.target)}
+                  onClick={() => onNavigate(act.target, act.billsSubTab)}
                   className="group flex flex-col items-center gap-2 p-3 rounded-2xl border border-[#E6EFEA] bg-[#FAFDFB] hover:bg-[#ECF5F1] hover:border-[#BFD9CC] transition-all active:scale-95"
                 >
                   <div
@@ -232,14 +238,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           className="text-left p-5 rounded-3xl bg-white border border-[#DCE8E1] hover:border-[#064E3B]/40 transition-all"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#52685F]">Tabungan Target</span>
+            <span className="text-xs font-semibold text-[#52685F]">Tabungan Pekerja &amp; Pelajar</span>
             <Coins className="w-4 h-4 text-[#064E3B]" />
           </div>
           <p className="text-xl font-bold text-[#0E2019] mt-2 tabular-nums">
             {hideBalance ? 'Rp •••••••' : formatIDR(totalSavings)}
           </p>
           <p className="text-[11px] text-[#064E3B] font-medium mt-1">
-            {state.savingsPockets.length} kantong aktif • Bunga s.d. 5,25%
+            {state.savingsPockets.length} kantong aktif • Bunga 4,25%–5,25%
           </p>
         </button>
 
